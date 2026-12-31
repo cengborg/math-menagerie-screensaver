@@ -9,13 +9,19 @@ if [[ -x "$BIN" ]]; then
   exit 0
 fi
 
-ARCH="$(uname -m)"
-if [[ "$ARCH" != "x86_64" ]]; then
-  echo "No prebuilt binary for architecture '$ARCH'. Run $DIR/build.sh to compile from source." >&2
-  exit 1
-fi
+case "$(uname -m)" in
+  x86_64)
+    ASSET="creatures-screensaver-x86_64-linux"
+    ;;
+  aarch64 | arm64)
+    ASSET="creatures-screensaver-aarch64-linux"
+    ;;
+  *)
+    echo "No prebuilt binary for architecture '$(uname -m)'. Run $DIR/build.sh to compile from source." >&2
+    exit 1
+    ;;
+esac
 
-ASSET="creatures-screensaver-x86_64-linux"
 BASE_URL="https://github.com/cengborg/math-menagerie-screensaver/releases/latest/download"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

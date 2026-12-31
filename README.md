@@ -17,7 +17,7 @@ The mathematical creature equations are based on the generative art sketches of 
 - **Native Rust Wayland overlay** (`smithay-client-toolkit` + `wl_shm`): runs completely out-of-process so it puts **zero rendering load** on `omarchy-shell`'s main thread.
 - **Fresh Fisher-Yates shuffle** on every launch.
 - **Adapts to your display:** supports multi-monitor, HiDPI logical scaling, automatic bounds fitting on narrow/portrait monitors (keeping creatures upright when `height > width`), dynamic bloom grid scaling (`720p`–`4K+`), and resolution-scaled splat radii.
-- **Zero-config install & clean removal:** automatically downloads the checksum-verified GitHub Actions release binary on `x86_64` (no Rust required), toggles Omarchy's built-in `screensaver-off` flag while enabled, and automatically turns Omarchy's built-in screensaver back on when disabled or removed (only if this plugin turned it off).
+- **Zero-config install & clean removal:** automatically detects your architecture (`x86_64` for Intel/AMD, `aarch64` for Apple Silicon/Snapdragon/ARM), downloads the checksum-verified GitHub Actions release binary (no Rust required), toggles Omarchy's built-in `screensaver-off` flag while enabled, and automatically turns Omarchy's built-in screensaver back on when disabled or removed (only if this plugin turned it off).
 - **Respects Omarchy idle state:** honors `stay-awake`, `org.freedesktop.ScreenSaver` app inhibitors, and closes automatically when the session locks.
 
 ## Installation
@@ -29,12 +29,12 @@ omarchy plugin add https://github.com/cengborg/math-menagerie-screensaver --enab
 ```
 
 On first run, the plugin will automatically:
-1. Download the prebuilt `x86_64` binary built by GitHub Actions from the latest release and verify it against `SHA256SUMS` (no Rust install needed).
+1. Detect your CPU architecture (`x86_64` or `aarch64`), download the matching prebuilt binary built by GitHub Actions from the latest release, and verify it against `SHA256SUMS` (no Rust install needed).
 2. Enable Omarchy's `screensaver-off` toggle so the built-in `ttfx` screensaver doesn't launch underneath your creatures (your `shell.json` is left untouched).
 
-### Building from source (optional / non-`x86_64`)
+### Building from source (optional / other architectures)
 
-If you prefer compiling from source or are on another architecture (e.g., `aarch64`), install Rust (`omarchy install dev-env rust` or [rustup](https://rustup.rs)) and run:
+If you prefer compiling from source or are on another architecture, install Rust (`omarchy install dev-env rust` or [rustup](https://rustup.rs)) and run:
 
 ```bash
 ~/.config/omarchy/plugins/io.github.cengborg.math-menagerie-screensaver/build.sh
