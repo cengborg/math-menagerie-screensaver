@@ -364,10 +364,12 @@ $$
 
 ## Credits
 
-The mathematical creature equations are based on the generative art sketches of **[Yuruyurau](https://x.com/yuruyurau)**:
+The mathematical creature equations are taken directly from the generative art sketches of **[Yuruyurau](https://x.com/yuruyurau)**:
 
 - **GitHub:** [github.com/yuruyurau](https://github.com/yuruyurau)
 - **X (Twitter):** [x.com/yuruyurau](https://x.com/yuruyurau)
+
+All credit goes to them.
 
 ## Features
 
