@@ -27,7 +27,7 @@ pub const CREATURES: &[CreatureMeta] = &[
     CreatureMeta { name: "Spine Jelly",     dt: PI / 240.0, cx: 200.0, cy: 205.0, bw: 151.0, bh: 277.0, scale: 1.35, tint: 0.90, rotate90: false },
     CreatureMeta { name: "Twin Centipedes", dt: PI / 40.0,  cx: 130.0, cy: 200.0, bw: 339.0, bh: 325.0, scale: 1.20, tint: 0.60, rotate90: false },
     CreatureMeta { name: "Leviathan",       dt: PI / 30.0,  cx: 200.0, cy: 190.0, bw: 365.0, bh: 684.0, scale: 0.98, tint: 0.30, rotate90: true  },
-    CreatureMeta { name: "Lorenz Butterfly",dt: 3.0,        cx: 200.0, cy: 200.0, bw: 280.0, bh: 322.0, scale: 1.25, tint: 0.50, rotate90: false },
+    CreatureMeta { name: "Lorenz Butterfly",dt: 1.0,        cx: 200.0, cy: 200.0, bw: 280.0, bh: 322.0, scale: 1.25, tint: 0.50, rotate90: false },
     CreatureMeta { name: "Anemone",         dt: PI / 480.0, cx: 198.0, cy: 210.0, bw: 364.0, bh: 363.0, scale: 1.05, tint: 0.40, rotate90: false },
     CreatureMeta { name: "Kelp Leaf",       dt: PI / 120.0, cx: 195.0, cy: 199.0, bw: 306.0, bh: 312.0, scale: 1.15, tint: 0.60, rotate90: false },
 ];

@@ -322,7 +322,7 @@ Y &= 200 + q\cos c - 99\sin\!\tfrac{c}{3}
 <td align="center" valign="middle">
 <img src="media/lorenz-butterfly.gif" alt="Lorenz Butterfly" width="300" /><br />
 <strong>Lorenz Butterfly</strong><br />
-<sub><i>N</i> = 40,000 &middot; (<i>x</i><sub>0</sub>, <i>y</i><sub>0</sub>, <i>z</i><sub>0</sub>) = (6, 6, 6) &middot; <i>a</i> = 9, <i>b</i> = 28, <i>c</i> = 2, <i>d</i> = 10<sup>&minus;3</sup> &middot; &Delta;<i>t</i> = 3</sub>
+<sub><i>N</i> = 40,000 &middot; (<i>x</i><sub>0</sub>, <i>y</i><sub>0</sub>, <i>z</i><sub>0</sub>) = (6, 6, 6) &middot; <i>a</i> = 9, <i>b</i> = 28, <i>c</i> = 2, <i>d</i> = 10<sup>&minus;3</sup> &middot; &Delta;<i>t</i> = 1</sub>
 </td>
 <td align="center" valign="middle">
 
