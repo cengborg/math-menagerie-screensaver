@@ -2,6 +2,15 @@
 
 A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — rendered white over a black background with swirling particle-scatter transitions.
 
+## Credits
+
+The mathematical creature equations are taken directly from the generative art sketches of **[Yuruyurau](https://x.com/yuruyurau)**:
+
+- **GitHub:** [github.com/yuruyurau](https://github.com/yuruyurau)
+- **X (Twitter):** [x.com/yuruyurau](https://x.com/yuruyurau)
+
+All credit goes to them.
+
 ## Creatures
 
 All 16 procedural creatures are evaluated point-by-point for $i \in \{0, \dots, N-1\}$ with phase $t$ advancing by $\Delta t$ each frame, then centered and scaled to fit the display (rotated $90^\circ$ on landscape outputs where noted).
@@ -379,15 +388,6 @@ X &= q\sin c + 200,\quad Y = q\cos c + 200
 
 </tbody>
 </table>
-
-## Credits
-
-The mathematical creature equations are taken directly from the generative art sketches of **[Yuruyurau](https://x.com/yuruyurau)**:
-
-- **GitHub:** [github.com/yuruyurau](https://github.com/yuruyurau)
-- **X (Twitter):** [x.com/yuruyurau](https://x.com/yuruyurau)
-
-All credit goes to them.
 
 ## Features
 
