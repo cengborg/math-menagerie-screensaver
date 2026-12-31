@@ -1,6 +1,6 @@
 # Math menagerie screen saver
 
-A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 bioluminescent, CRT-phosphor mathematical creatures** — rendered crisp white over a deep obsidian vignette with soft radial bloom, subtle tube persistence decay, drifting dust motes, and swirling particle-scatter transitions.
+A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — rendered white over a black background  with swirling particle-scatter transitions.
 
 ![Math menagerie screen saver preview](preview.png)
 
@@ -15,9 +15,8 @@ The mathematical creature equations are based on the generative art sketches of 
 
 - **16 creatures** at their full original sample counts (`10k`, `20k`, and `40k` points) including the mirrored **Lorenz Butterfly** attractor, **Jellyfish**, **Scarab**, **Gargoyle**, **Sea Feather**, **Ouroboros**, **Leviathan**, **Anemone**, **Kelp Leaf**, and more.
 - **Native Rust Wayland overlay** (`smithay-client-toolkit` + `wl_shm`): runs completely out-of-process so it puts **zero rendering load** on `omarchy-shell`'s main thread.
-- **CRT phosphor look (always on):** crisp white density ramp, wide two-pass radial bloom, faint neutral tube persistence decay, soft `+` anti-aliased splats, obsidian radial vignette, ambient dust motes, and swirling particle-scatter transitions.
-- **No on-screen labels** and a **fresh Fisher-Yates shuffle** on every launch.
-- **Adapts to any display:** supports multi-monitor, HiDPI logical scaling, automatic bounds fitting on narrow/portrait monitors (keeping creatures upright when `height > width`), dynamic bloom grid scaling (`720p`–`4K+`), and resolution-scaled splat radii.
+- **Fresh Fisher-Yates shuffle** on every launch.
+- **Adapts to your display:** supports multi-monitor, HiDPI logical scaling, automatic bounds fitting on narrow/portrait monitors (keeping creatures upright when `height > width`), dynamic bloom grid scaling (`720p`–`4K+`), and resolution-scaled splat radii.
 - **Respects Omarchy idle state:** honors `stay-awake`, `org.freedesktop.ScreenSaver` app inhibitors, and closes automatically when the session locks.
 
 ## Requirements
