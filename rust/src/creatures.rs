@@ -27,7 +27,7 @@ pub const CREATURES: &[CreatureMeta] = &[
     CreatureMeta { name: "Spine Jelly",     dt: PI / 240.0, cx: 200.0, cy: 205.0, bw: 151.0, bh: 277.0, scale: 1.35, tint: 0.90, rotate90: false },
     CreatureMeta { name: "Twin Centipedes", dt: PI / 40.0,  cx: 130.0, cy: 200.0, bw: 339.0, bh: 325.0, scale: 1.20, tint: 0.60, rotate90: false },
     CreatureMeta { name: "Leviathan",       dt: PI / 30.0,  cx: 200.0, cy: 190.0, bw: 365.0, bh: 684.0, scale: 0.98, tint: 0.30, rotate90: true  },
-    CreatureMeta { name: "Lorenz Butterfly",dt: 1.0,        cx: 200.0, cy: 210.0, bw: 198.0, bh: 298.0, scale: 1.36, tint: 0.50, rotate90: false },
+    CreatureMeta { name: "Lorenz Butterfly",dt: 3.0,        cx: 200.0, cy: 200.0, bw: 280.0, bh: 322.0, scale: 1.25, tint: 0.50, rotate90: false },
     CreatureMeta { name: "Anemone",         dt: PI / 480.0, cx: 198.0, cy: 210.0, bw: 364.0, bh: 363.0, scale: 1.05, tint: 0.40, rotate90: false },
     CreatureMeta { name: "Kelp Leaf",       dt: PI / 120.0, cx: 195.0, cy: 199.0, bw: 306.0, bh: 312.0, scale: 1.15, tint: 0.60, rotate90: false },
 ];
@@ -501,7 +501,8 @@ impl Cache {
                 Cache::Leviathan { y7, y8, cy, e2, e6, e9, c1, low }
             }
             13 => {
-                // Full original 40,000-step Lorenz trajectory!
+                // Full original 40,000-step Lorenz trajectory (integrated in f64
+                // to avoid chaotic Euler drift seen in f32).
                 let n = 40_000usize;
                 let (mut x37, mut ang0, mut z4, mut y_base) = (
                     Vec::with_capacity(n),
@@ -509,17 +510,17 @@ impl Cache {
                     Vec::with_capacity(n),
                     Vec::with_capacity(n),
                 );
-                let (mut x, mut y, mut z) = (6.0f32, 6.0f32, 6.0f32);
-                let d = 1e-3f32;
+                let (mut x, mut y, mut z) = (6.0f64, 6.0f64, 6.0f64);
+                let (a, b, c, d) = (9.0f64, 28.0f64, 2.0f64, 1e-3f64);
                 for i in (0..n).rev() {
-                    let sign = if (i & 1) != 0 { -1.0 } else { 1.0 };
-                    x37.push(x * 3.7);
-                    ang0.push(-(x * x) / 139.0 + z / 39.0 + ((i & 1) as f32) * 5.8);
-                    z4.push(z * 0.25);
-                    y_base.push(200.0 + (79.0 - z * 5.0) * sign);
-                    let nx = x + 9.0 * (y - x) * d;
-                    let ny = y + (x * (28.0 - z) - y) * d;
-                    let nz = z + (x * y - 2.0 * z) * d;
+                    let sign = if (i & 1) != 0 { -1.0f64 } else { 1.0f64 };
+                    x37.push((x * 3.7) as f32);
+                    ang0.push((-(x * x) / 139.0 + z / 39.0 + ((i & 1) as f64) * 5.8) as f32);
+                    z4.push((z * 0.25) as f32);
+                    y_base.push((200.0 + (79.0 - z * 5.0) * sign) as f32);
+                    let nx = x + a * (y - x) * d;
+                    let ny = y + (x * (b - z) - y) * d;
+                    let nz = z + (x * y - c * z) * d;
                     x = nx;
                     y = ny;
                     z = nz;
