@@ -2,7 +2,12 @@
 
 A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — rendered white over a black background with swirling particle-scatter transitions.
 
-![Math menagerie screen saver preview](preview.png)
+![Jellyfish](media/jellyfish.gif)
+
+| | |
+| :---: | :---: |
+| ![Lorenz Butterfly](media/lorenz-butterfly.gif) | ![Sea Feather](media/sea-feather.gif) |
+| ![Scarab](media/scarab.gif) | ![Anemone](media/anemone.gif) |
 
 ## Credits
 
