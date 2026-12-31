@@ -9,26 +9,26 @@ All 16 procedural creatures are evaluated point-by-point for $i \in \{0, \dots, 
 <table>
 <thead>
 <tr>
-<th width="42%">Animation</th>
-<th width="58%">Equation</th>
+<th width="38%">Animation</th>
+<th width="62%">Equation</th>
 </tr>
 </thead>
 <tbody>
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/sea-feather.gif" alt="Sea Feather" width="340" /><br />
+<img src="media/sea-feather.gif" alt="Sea Feather" width="300" /><br />
 <strong>Sea Feather</strong><br />
 <sub><i>N</i> = 20,000 &middot; <i>x</i> = <i>i</i> mod 100 &middot; <i>y</i> = <i>i</i>/100 &middot; &Delta;<i>t</i> = &pi;/60</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
-k &= \tfrac{x}{4} - 12.5,\quad e = \tfrac{y}{9} + 5,\quad o = \tfrac{\sqrt{k^2 + e^2}}{9} \\
-q &= x + 99 + \tan\!\left(\tfrac{1}{k}\right) \\
-  &\quad + ok\left(\tfrac{\cos 9e}{4} + \cos\!\tfrac{y}{2}\right)\sin(4o - t) \\
-c &= \tfrac{oe}{30} - \tfrac{t}{8} \\
+k &= \tfrac{x}{4} - 12.5,\quad e = \tfrac{y}{9} + 5 \\
+o &= \tfrac{\sqrt{k^2 + e^2}}{9},\quad c = \tfrac{oe}{30} - \tfrac{t}{8} \\
+q &= x + 99 + \tan\!\tfrac{1}{k} \\
+  &\quad + ok\!\left(\tfrac{\cos 9e}{4} + \cos\!\tfrac{y}{2}\right)\!\sin(4o - t) \\
 X &= 0.7q\sin c + 9\cos\!\left(\tfrac{y}{19} + t\right) + 200 \\
 Y &= 200 + 0.5q\cos c
 \end{aligned}
@@ -39,19 +39,20 @@ Y &= 200 + 0.5q\cos c
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/jellyfish.gif" alt="Jellyfish" width="340" /><br />
+<img src="media/jellyfish.gif" alt="Jellyfish" width="300" /><br />
 <strong>Jellyfish</strong><br />
 <sub><i>N</i> = 40,000 &middot; <i>x</i> = <i>i</i> mod 200 &middot; <i>y</i> = <i>i</i>/200 &middot; &Delta;<i>t</i> = &pi;/90 &middot; rotated 90&deg;</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= \tfrac{x}{8} - 12.5,\quad e = \tfrac{y}{8} - 12.5 \\
 o &= \tfrac{\sqrt{k^2 + e^2}}{12}\cos\!\left(\sin\!\tfrac{k}{2}\cos\!\tfrac{e}{2}\right) \\
 d &= 5\cos o \\
-X &= \tfrac{x + dk\left(\sin(2d + t) + \tfrac{\sin(yo^2)}{9}\right)}{1.5} + 133 \\
-Y &= 1.5\left(\tfrac{y}{3} - 40d + 19\cos(d + t)\right) + 300
+X &= \tfrac{1}{1.5}\!\left(x + dk\!\left(\sin(2d+t) + \tfrac{\sin(yo^2)}{9}\right)\right) \\
+  &\quad + 133 \\
+Y &= 1.5\!\left(\tfrac{y}{3} - 40d + 19\cos(d + t)\right) + 300
 \end{aligned}
 ```
 
@@ -60,17 +61,18 @@ Y &= 1.5\left(\tfrac{y}{3} - 40d + 19\cos(d + t)\right) + 300
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/shrimp.gif" alt="Shrimp" width="340" /><br />
+<img src="media/shrimp.gif" alt="Shrimp" width="300" /><br />
 <strong>Shrimp</strong><br />
 <sub><i>N</i> = 10,000 &middot; <i>x</i> = <i>i</i> &middot; <i>y</i> = <i>i</i>/235 &middot; &Delta;<i>t</i> = &pi;/120 &middot; rotated 90&deg;</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= (4 + \cos y)\cos\!\tfrac{x}{4},\quad e = \tfrac{y}{8} - 20 \\
 d &= \sqrt{k^2 + e^2},\quad c = d - t \\
-q &= \sin 3k + k\sin\!\left(\tfrac{y}{19} + 9\right)\bigl(6 + \sin(14e - d)\bigr) \\
+q &= \sin 3k \\
+  &\quad + k\sin\!\left(\tfrac{y}{19} + 9\right)\!\bigl(6 + \sin(14e - d)\bigr) \\
 X &= q\cos\!\left(\tfrac{d}{8} + \tfrac{t}{4}\right) + 50\cos c + 200 \\
 Y &= q\sin c + 7d\sin\!\tfrac{c}{4} + 200
 \end{aligned}
@@ -81,18 +83,19 @@ Y &= q\sin c + 7d\sin\!\tfrac{c}{4} + 200
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/scarab.gif" alt="Scarab" width="340" /><br />
+<img src="media/scarab.gif" alt="Scarab" width="300" /><br />
 <strong>Scarab</strong><br />
 <sub><i>N</i> = 40,000 &middot; <i>x</i> = <i>i</i> mod 200 &middot; <i>y</i> = <i>i</i>/200 &middot; &Delta;<i>t</i> = &pi;/90 &middot; rotated 90&deg;</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= \tfrac{x}{8} - 12.5,\quad e = \tfrac{y}{8} - 12 \\
 o &= 3 - \tfrac{\sqrt{k^2 + e^2}}{3} \\
 d &= -4\sin\!\tfrac{k}{2}\cos e,\quad c = d + t \\
-X &= 0.7\,(x + e\cos t + dk\sin c) + ko + 130 \\
+X &= 0.7\,(x + e\cos t + dk\sin c) \\
+  &\quad + ko + 130 \\
 Y &= 0.7\,(y - 19d + de\cos c) + 130
 \end{aligned}
 ```
@@ -102,17 +105,19 @@ Y &= 0.7\,(y - 19d + de\cos c) + 130
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/plume.gif" alt="Plume" width="340" /><br />
+<img src="media/plume.gif" alt="Plume" width="300" /><br />
 <strong>Plume</strong><br />
 <sub><i>N</i> = 10,000 &middot; <i>x</i> = <i>i</i> &middot; <i>y</i> = <i>i</i>/235 &middot; &Delta;<i>t</i> = &pi;/240</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
-k &= \left(4 + \sin\!\left(\tfrac{x}{11} + 8t\right)\right)\cos\!\tfrac{x}{14},\quad e = \tfrac{y}{8} - 19 \\
+k &= \left(4 + \sin\!\left(\tfrac{x}{11} + 8t\right)\right)\!\cos\!\tfrac{x}{14} \\
+e &= \tfrac{y}{8} - 19 \\
 d &= \sqrt{k^2 + e^2} + \sin\!\left(\tfrac{y}{9} + 2t\right) \\
-q &= 2\sin 2k + k\sin\!\tfrac{y}{17}\bigl(9 + 2\sin(y - 3d)\bigr) \\
+q &= 2\sin 2k \\
+  &\quad + k\sin\!\tfrac{y}{17}\bigl(9 + 2\sin(y - 3d)\bigr) \\
 c &= \tfrac{d^2}{49} - t \\
 X &= q + 50\cos c + 200 \\
 Y &= q\sin c + 39d - 440
@@ -124,17 +129,18 @@ Y &= q\sin c + 39d - 440
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/ribbon-veil.gif" alt="Ribbon Veil" width="340" /><br />
+<img src="media/ribbon-veil.gif" alt="Ribbon Veil" width="300" /><br />
 <strong>Ribbon Veil</strong><br />
 <sub><i>N</i> = 10,000 &middot; <i>x</i> = <i>i</i> mod 200 &middot; <i>y</i> = <i>i</i>/55 &middot; &Delta;<i>t</i> = &pi;/45</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= 9\cos\!\tfrac{x}{8},\quad e = \tfrac{y}{8} - 12.5 \\
 d &= \tfrac{k^2 + e^2}{99} + \tfrac{1}{2} + \tfrac{\sin t}{6} \\
-q &= 99 - \tfrac{e\sin(7\operatorname{atan2}(k, e))}{d} + k\bigl(3 + 2\cos(d^2 - t)\bigr) \\
+q &= 99 - \tfrac{e\sin(7\,\mathrm{atan2}(k, e))}{d} \\
+  &\quad + k\bigl(3 + 2\cos(d^2 - t)\bigr) \\
 c &= \tfrac{d}{2} + \tfrac{e}{69} - \tfrac{t}{16} \\
 X &= q\sin c + 200 \\
 Y &= (q + 19d)\cos c + 200
@@ -146,17 +152,18 @@ Y &= (q + 19d)\cos c + 200
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/manta.gif" alt="Manta" width="340" /><br />
+<img src="media/manta.gif" alt="Manta" width="300" /><br />
 <strong>Manta</strong><br />
 <sub><i>N</i> = 20,000 &middot; <i>x</i> = <i>i</i> &middot; <i>y</i> = <i>i</i>/1000 &middot; &Delta;<i>t</i> = &pi;/30</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= (5 + \sin y)\cos 2x,\quad e = \tfrac{y}{6} - 13 \\
 d &= \sqrt{k^2 + e^2} - 3 \\
-q &= 3\sin 2k + \tfrac{ky}{19}\left(e + \tfrac{d}{3}\sin(e - 4d + t)\right) + 99 \\
+q &= 3\sin 2k + 99 \\
+  &\quad + \tfrac{ky}{19}\!\left(e + \tfrac{d}{3}\sin(e - 4d + t)\right) \\
 c &= d + 8(i \bmod 2) - \tfrac{t}{4} \\
 X &= q\sin c\cos\!\left(\tfrac{c}{4} + \tfrac{e}{3}\right) + 200 \\
 Y &= \tfrac{qd}{9}\cos\!\left(\tfrac{c}{2} + 7\right) + 200
@@ -168,19 +175,21 @@ Y &= \tfrac{qd}{9}\cos\!\left(\tfrac{c}{2} + 7\right) + 200
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/kraken.gif" alt="Kraken" width="340" /><br />
+<img src="media/kraken.gif" alt="Kraken" width="300" /><br />
 <strong>Kraken</strong><br />
 <sub><i>N</i> = 20,000 &middot; <i>y</i> = <i>i</i>/600 &middot; &Delta;<i>t</i> = &pi;/30</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= \cos 7y \cdot \begin{cases} 31\sin\!\left(9y + \tfrac{t}{8}\right) & y < 19 \\ 9 & y \ge 19 \end{cases} \\
 e &= \tfrac{y}{8} - 13,\quad o = \tfrac{\sqrt{k^2 + e^2}}{6} \\
-q &= 59 + \tfrac{\cos y}{k} + \tfrac{4k}{o}\left(\tfrac{45}{oe} + \sin(3o - 9e - t)\right) \\
+q &= 59 + \tfrac{\cos y}{k} \\
+  &\quad + \tfrac{4k}{o}\!\left(\tfrac{45}{oe} + \sin(3o - 9e - t)\right) \\
 c &= \tfrac{o}{2} - \tfrac{e}{6} - \tfrac{t}{8} + 3(i \bmod 2) \\
-X &= q\sin c + 200,\quad Y = 200 + (q + 70)\cos c
+X &= q\sin c + 200 \\
+Y &= 200 + (q + 70)\cos c
 \end{aligned}
 ```
 
@@ -189,11 +198,11 @@ X &= q\sin c + 200,\quad Y = 200 + (q + 70)\cos c
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/ouroboros.gif" alt="Ouroboros" width="340" /><br />
+<img src="media/ouroboros.gif" alt="Ouroboros" width="300" /><br />
 <strong>Ouroboros</strong><br />
 <sub><i>N</i> = 20,000 &middot; <i>y</i> = <i>i</i>/500 &middot; &Delta;<i>t</i> = &pi;/360 &middot; rotated 90&deg;</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
@@ -211,19 +220,21 @@ Y &= 200 + (q + 70)\cos c
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/gargoyle.gif" alt="Gargoyle" width="340" /><br />
+<img src="media/gargoyle.gif" alt="Gargoyle" width="300" /><br />
 <strong>Gargoyle</strong><br />
 <sub><i>N</i> = 40,000 &middot; <i>x</i> = <i>i</i> mod 200 &middot; <i>y</i> = <i>i</i>/200 &middot; &Delta;<i>t</i> = &pi;/90 &middot; rotated 90&deg;</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= \tfrac{x}{8} - 12.5,\quad e = \tfrac{y}{8} - 12 \\
 o &= 2 - \tfrac{\sqrt{k^2 + e^2}}{3} \\
 d &= -5\left\lvert\sin\!\tfrac{k}{2}\cos\!\tfrac{3e}{5}\right\rvert,\quad c = d + t \\
-X &= 0.7\,(x + e\cos t + dk\sin c) + ko + 130 \\
-Y &= 0.7\left(y - 9do + \tfrac{ye}{19} + de\cos c\right) + eo + 150
+X &= 0.7\,(x + e\cos t + dk\sin c) \\
+  &\quad + ko + 130 \\
+Y &= 0.7\!\left(y - 9do + \tfrac{ye}{19} + de\cos c\right) \\
+  &\quad + eo + 150
 \end{aligned}
 ```
 
@@ -232,17 +243,17 @@ Y &= 0.7\left(y - 9do + \tfrac{ye}{19} + de\cos c\right) + eo + 150
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/spine-jelly.gif" alt="Spine Jelly" width="340" /><br />
+<img src="media/spine-jelly.gif" alt="Spine Jelly" width="300" /><br />
 <strong>Spine Jelly</strong><br />
 <sub><i>N</i> = 10,000 &middot; <i>x</i> = <i>i</i> &middot; <i>y</i> = <i>i</i>/41 &middot; &Delta;<i>t</i> = &pi;/240</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= 5\cos\!\tfrac{x}{19}\cos\!\tfrac{y}{30},\quad e = \tfrac{y}{8} - 12 \\
 d &= \tfrac{k^2 + e^2}{59} + 2,\quad c = \tfrac{d^2}{7} - t \\
-q &= 4\sin(9\operatorname{atan2}(k, e)) + 9\sin(d - t) \\
+q &= 4\sin(9\,\mathrm{atan2}(k, e)) + 9\sin(d - t) \\
   &\quad - \tfrac{k}{d}\bigl(9 + 3\sin(9d - 16t)\bigr) \\
 X &= q + 50\cos c + 200 \\
 Y &= q\sin c + 45d - 9
@@ -254,17 +265,18 @@ Y &= q\sin c + 45d - 9
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/twin-centipedes.gif" alt="Twin Centipedes" width="340" /><br />
+<img src="media/twin-centipedes.gif" alt="Twin Centipedes" width="300" /><br />
 <strong>Twin Centipedes</strong><br />
 <sub><i>N</i> = 20,000 &middot; <i>y</i> = <i>i</i>/500 &middot; &Delta;<i>t</i> = &pi;/40</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= \cos 99y \cdot \begin{cases} 20 + 8\sin y & y < 9 \\ 11 & y \ge 9 \end{cases} \\
 e &= \tfrac{y}{8} - 13,\quad o = \tfrac{\sqrt{k^2 + e^2}}{6} \\
-q &= \tfrac{ky}{19} + 59 + k\sin y\sin\!\left(2o - \tfrac{e}{3} - t\right) \\
+q &= \tfrac{ky}{19} + 59 \\
+  &\quad + k\sin y\sin\!\left(2o - \tfrac{e}{3} - t\right) \\
 c &= \tfrac{o}{3} - \tfrac{e}{5} + 8(i \bmod 4) - \tfrac{t}{8} \\
 X &= q\sin c - 89\cos\!\tfrac{c}{3} + 200 \\
 Y &= 200 + (q + 70)\cos c
@@ -276,17 +288,18 @@ Y &= 200 + (q + 70)\cos c
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/leviathan.gif" alt="Leviathan" width="340" /><br />
+<img src="media/leviathan.gif" alt="Leviathan" width="300" /><br />
 <strong>Leviathan</strong><br />
 <sub><i>N</i> = 20,000 &middot; <i>y</i> = <i>i</i>/600 &middot; &Delta;<i>t</i> = &pi;/30 &middot; rotated 90&deg;</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= \cos 7y \cdot \begin{cases} 31\sin\!\left(8y + \tfrac{t}{8}\right) & y < 19 \\ 9 & y \ge 19 \end{cases} \\
 e &= \tfrac{y}{8} - 13,\quad o = \tfrac{\sqrt{k^2 + e^2}}{5} \\
-q &= 59 + \tfrac{\cos y}{k} + \tfrac{3k}{o}\bigl(2 + \sin(3o - 9e - t)\bigr) \\
+q &= 59 + \tfrac{\cos y}{k} \\
+  &\quad + \tfrac{3k}{o}\bigl(2 + \sin(3o - 9e - t)\bigr) \\
 c &= \tfrac{o}{2} - \tfrac{e}{6} - \tfrac{t}{8} + 8(i \bmod 2) \\
 X &= q\sin c + 200 \\
 Y &= 200 + q\cos c - 99\sin\!\tfrac{c}{3}
@@ -298,15 +311,17 @@ Y &= 200 + q\cos c - 99\sin\!\tfrac{c}{3}
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/lorenz-butterfly.gif" alt="Lorenz Butterfly" width="340" /><br />
+<img src="media/lorenz-butterfly.gif" alt="Lorenz Butterfly" width="300" /><br />
 <strong>Lorenz Butterfly</strong><br />
 <sub><i>N</i> = 40,000 &middot; (<i>x</i><sub>0</sub>, <i>y</i><sub>0</sub>, <i>z</i><sub>0</sub>) = (6, 6, 6) &middot; <i>a</i> = 9, <i>b</i> = 28, <i>c</i> = 2, <i>d</i> = 10<sup>&minus;3</sup> &middot; &Delta;<i>t</i> = 3</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
-(x', y', z') &= \bigl(x + a(y - x)d,\; y + (x(b - z) - y)d,\; z + (xy - cz)d\bigr) \\
+x' &= x + a(y - x)d \\
+y' &= y + \bigl(x(b - z) - y\bigr)d \\
+z' &= z + (xy - cz)d \\
 \theta &= \tfrac{\pi t}{60} - \tfrac{x^2}{139} + \tfrac{z}{39} + 5.8(i \bmod 2) \\
 X &= 3.7x(\sin\theta + 1.2) + 200 \\
 Y &= 200 + \tfrac{z}{4}\sin\!\tfrac{\pi t}{60} + (79 - 5z)(-1)^i
@@ -318,20 +333,22 @@ Y &= 200 + \tfrac{z}{4}\sin\!\tfrac{\pi t}{60} + (79 - 5z)(-1)^i
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/anemone.gif" alt="Anemone" width="340" /><br />
+<img src="media/anemone.gif" alt="Anemone" width="300" /><br />
 <strong>Anemone</strong><br />
 <sub><i>N</i> = 20,000 &middot; <i>y</i> = <i>i</i>/885 &middot; &Delta;<i>t</i> = &pi;/480</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
-k &= \bigl(5 + 4\sin(y + 4)\bigr)\cos\!\tfrac{i}{7},\quad e = \tfrac{y}{5} - 8 \\
+k &= \bigl(5 + 4\sin(y + 4)\bigr)\cos\!\tfrac{i}{7} \\
+e &= \tfrac{y}{5} - 8 \\
 d &= \sqrt{k^2 + e^2} - \sin\!\left(2t - \tfrac{k^2}{9}\right) \\
-q &= 3\sin 2k + 19\sin(3t - d) \\
-  &\quad + \tfrac{ky}{12}\bigl(5 + \sin(6e - 5d)\bigr) + 90 \\
+q &= 3\sin 2k + 19\sin(3t - d) + 90 \\
+  &\quad + \tfrac{ky}{12}\bigl(5 + \sin(6e - 5d)\bigr) \\
 c &= \tfrac{d}{2} - t \\
-X &= q\sin c + 200,\quad Y = q\cos c + 9d + 150
+X &= q\sin c + 200 \\
+Y &= q\cos c + 9d + 150
 \end{aligned}
 ```
 
@@ -340,17 +357,18 @@ X &= q\sin c + 200,\quad Y = q\cos c + 9d + 150
 
 <tr>
 <td align="center" valign="middle">
-<img src="media/kelp-leaf.gif" alt="Kelp Leaf" width="340" /><br />
+<img src="media/kelp-leaf.gif" alt="Kelp Leaf" width="300" /><br />
 <strong>Kelp Leaf</strong><br />
 <sub><i>N</i> = 20,000 &middot; <i>y</i> = <i>i</i>/598 &middot; &Delta;<i>t</i> = &pi;/120</sub>
 </td>
-<td valign="middle">
+<td align="center" valign="middle">
 
 ```math
 \begin{aligned}
 k &= (4 + \sin 2y)\cos\!\tfrac{i}{7},\quad e = \tfrac{y}{5} - 11 \\
 d &= \sqrt{k^2 + e^2} \\
-q &= 99 + 3\sin 3k + \tfrac{ky}{18}\bigl(e + 2\sin(3t - d) + \sin 9e\bigr) \\
+q &= 99 + 3\sin 3k \\
+  &\quad + \tfrac{ky}{18}\bigl(e + 2\sin(3t - d) + \sin 9e\bigr) \\
 c &= \tfrac{d}{6} - \tfrac{e}{9} - \tfrac{t}{3} + \tfrac{\sin(3t - 3e - 2d)}{9} \\
 X &= q\sin c + 200,\quad Y = q\cos c + 200
 \end{aligned}
