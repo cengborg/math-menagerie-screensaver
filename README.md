@@ -13,7 +13,7 @@ The mathematical creature equations are based on the generative art sketches of 
 
 ## Features
 
-- **16 creatures** at their full original sample counts (`10k`, `20k`, and `40k` points) including the mirrored **Lorenz Butterfly** attractor, **Jellyfish**, **Scarab**, **Gargoyle**, **Sea Feather**, **Ouroboros**, **Leviathan**, **Anemone**, **Kelp Leaf**, and more.
+- **16 creatures** including the **Lorenz Butterfly** attractor, **Jellyfish**, **Scarab**, **Gargoyle**, **Sea Feather**, **Ouroboros**, **Leviathan**, **Anemone**, **Kelp Leaf**, and more.
 - **Native Rust Wayland overlay** (`smithay-client-toolkit` + `wl_shm`): runs completely out-of-process so it puts **zero rendering load** on `omarchy-shell`'s main thread.
 - **Fresh Fisher-Yates shuffle** on every launch.
 - **Adapts to your display:** supports multi-monitor, HiDPI logical scaling, automatic bounds fitting on narrow/portrait monitors (keeping creatures upright when `height > width`), dynamic bloom grid scaling (`720p`–`4K+`), and resolution-scaled splat radii.
