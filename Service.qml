@@ -12,9 +12,13 @@ Item {
 
   property var shell: null
 
+  readonly property string pluginId: "io.github.cengborg.math-menagerie-screensaver"
   readonly property string home: Quickshell.env("HOME")
-  readonly property string stayAwakeDir: home + "/.local/state/omarchy/indicators"
-  readonly property string binaryPath: String(Qt.resolvedUrl("bin/creatures-screensaver")).replace(/^file:\/\//, "")
+  readonly property string stateDir: home + "/.local/state/omarchy"
+  readonly property string stayAwakeDir: stateDir + "/indicators"
+  readonly property string pluginDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "").replace(/\/$/, "")
+  readonly property string binaryPath: pluginDir + "/bin/creatures-screensaver"
+  readonly property string fetchScript: pluginDir + "/fetch-binary.sh"
   readonly property string statusPath: "/tmp/creatures-screensaver-" + Quickshell.env("USER") + ".status"
   readonly property int timeoutSeconds: 150
   readonly property int cycleSeconds: 28
@@ -39,6 +43,7 @@ Item {
   ]
 
   property bool stayAwake: false
+  property bool binaryReady: false
   property string currentCreature: "Sea Feather"
   property string pendingCreature: ""
   property bool launchGraceActive: false
@@ -48,6 +53,11 @@ Item {
 
   function show(creatureName) {
     if (sessionLocked) return
+    if (!binaryReady) {
+      pendingCreature = creatureName !== undefined ? String(creatureName).trim() : ""
+      ensureBinary()
+      return
+    }
     var target = creatureName !== undefined && String(creatureName).trim() !== ""
       ? String(creatureName).trim()
       : ""
@@ -99,14 +109,92 @@ Item {
     if (!stayAwakeProbe.running) stayAwakeProbe.running = true
   }
 
+  function ensureBinary() {
+    if (!binaryCheck.running && !binaryFetch.running) binaryCheck.running = true
+  }
+
+  function claimStockScreensaverOff() {
+    if (!screensaverOffClaim.running) screensaverOffClaim.running = true
+  }
+
+  function maybeRestoreStockScreensaver() {
+    // Only restore screensaver-off when the plugin is actually disabled/removed
+    // (still listed in shell.json during shell restart or logout), and only if
+    // this plugin itself turned screensaver-off on.
+    Quickshell.execDetached([
+      "bash", "-c",
+      "sleep 0.5; " +
+      "marker=\"$HOME/.local/state/omarchy/math-menagerie-owned-screensaver-off\"; " +
+      "toggle=\"$HOME/.local/state/omarchy/toggles/screensaver-off\"; " +
+      "cfg=\"$HOME/.config/omarchy/shell.json\"; " +
+      "if [[ -f \"$marker\" ]]; then " +
+      "  if ! jq -e --arg id '" + root.pluginId + "' '(.plugins // []) | any(.id == $id and (.enabled // true))' \"$cfg\" >/dev/null 2>&1; then " +
+      "    rm -f \"$toggle\" \"$marker\"; " +
+      "  fi; " +
+      "fi"
+    ])
+  }
+
   onSessionLockedChanged: {
     if (sessionLocked && active) hide()
   }
 
-  Component.onCompleted: refreshStayAwake()
+  Component.onCompleted: {
+    refreshStayAwake()
+    ensureBinary()
+    claimStockScreensaverOff()
+  }
+
   Component.onDestruction: {
     pendingCreature = ""
     if (runner.running) runner.signal(15)
+    maybeRestoreStockScreensaver()
+  }
+
+  Process {
+    id: binaryCheck
+    command: ["test", "-x", root.binaryPath]
+    onExited: function(exitCode) {
+      if (exitCode === 0) {
+        root.binaryReady = true
+        if (root.pendingCreature !== "") {
+          var next = root.pendingCreature
+          root.pendingCreature = ""
+          Qt.callLater(function() { root.show(next) })
+        }
+      } else {
+        root.binaryReady = false
+        binaryFetch.running = true
+      }
+    }
+  }
+
+  Process {
+    id: binaryFetch
+    command: ["bash", root.fetchScript]
+    onExited: function(exitCode) {
+      if (exitCode === 0) {
+        root.binaryReady = true
+        if (root.pendingCreature !== "") {
+          var next = root.pendingCreature
+          root.pendingCreature = ""
+          Qt.callLater(function() { root.show(next) })
+        }
+      } else {
+        console.log("math-menagerie-screensaver: binary fetch failed (exit " + exitCode + "); run " + root.pluginDir + "/build.sh")
+      }
+    }
+  }
+
+  Process {
+    id: screensaverOffClaim
+    command: [
+      "bash", "-c",
+      "mkdir -p \"$HOME/.local/state/omarchy/toggles\"; " +
+      "toggle=\"$HOME/.local/state/omarchy/toggles/screensaver-off\"; " +
+      "marker=\"$HOME/.local/state/omarchy/math-menagerie-owned-screensaver-off\"; " +
+      "if [[ ! -f \"$toggle\" ]]; then touch \"$toggle\" \"$marker\"; fi"
+    ]
   }
 
   Process {
@@ -125,7 +213,7 @@ Item {
   IdleMonitor {
     id: idleMonitor
     timeout: root.timeoutSeconds
-    enabled: !root.stayAwake && !root.sessionLocked && root.timeoutSeconds > 0
+    enabled: root.binaryReady && !root.stayAwake && !root.sessionLocked && root.timeoutSeconds > 0
     respectInhibitors: true
     onIsIdleChanged: {
       if (isIdle) root.show()
@@ -215,6 +303,7 @@ Item {
     function status(): string {
       return JSON.stringify({
         backend: "rust",
+        binaryReady: root.binaryReady,
         active: root.active,
         stayAwake: root.stayAwake,
         sessionLocked: root.sessionLocked,

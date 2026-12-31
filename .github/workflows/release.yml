@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-x86_64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binary
+        working-directory: rust
+        run: cargo build --release --locked
+
+      - name: Prepare release artifacts
+        run: |
+          mkdir -p dist
+          cp rust/target/release/creatures-screensaver dist/creatures-screensaver-x86_64-linux
+          (cd dist && sha256sum creatures-screensaver-x86_64-linux > SHA256SUMS)
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/creatures-screensaver-x86_64-linux
+            dist/SHA256SUMS
+          generate_release_notes: true

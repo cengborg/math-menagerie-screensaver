@@ -1,6 +1,6 @@
 # Math menagerie screen saver
 
-A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — rendered white over a black background  with swirling particle-scatter transitions.
+A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — rendered white over a black background with swirling particle-scatter transitions.
 
 ![Math menagerie screen saver preview](preview.png)
 
@@ -17,40 +17,28 @@ The mathematical creature equations are based on the generative art sketches of 
 - **Native Rust Wayland overlay** (`smithay-client-toolkit` + `wl_shm`): runs completely out-of-process so it puts **zero rendering load** on `omarchy-shell`'s main thread.
 - **Fresh Fisher-Yates shuffle** on every launch.
 - **Adapts to your display:** supports multi-monitor, HiDPI logical scaling, automatic bounds fitting on narrow/portrait monitors (keeping creatures upright when `height > width`), dynamic bloom grid scaling (`720p`–`4K+`), and resolution-scaled splat radii.
+- **Zero-config install & clean removal:** automatically downloads the checksum-verified GitHub Actions release binary on `x86_64` (no Rust required), toggles Omarchy's built-in `screensaver-off` flag while enabled, and automatically turns Omarchy's built-in screensaver back on when disabled or removed (only if this plugin turned it off).
 - **Respects Omarchy idle state:** honors `stay-awake`, `org.freedesktop.ScreenSaver` app inhibitors, and closes automatically when the session locks.
-
-## Requirements
-
-- Omarchy with Quickshell (`omarchy-shell`)
-- Rust toolchain (`cargo` / `rustc`) to compile the native binary (`omarchy install dev-env rust` or [rustup](https://rustup.rs))
-- Wayland + `xkbcommon` runtime libraries (already included on Omarchy)
 
 ## Installation
 
-1. **Add and enable the plugin:**
-   ```bash
-   omarchy plugin add https://github.com/cengborg/math-menagerie-screensaver --enable
-   ```
+One command:
 
-2. **Build the native Rust binary:**
-   ```bash
-   ~/.config/omarchy/plugins/io.github.cengborg.math-menagerie-screensaver/build.sh
-   ```
+```bash
+omarchy plugin add https://github.com/cengborg/math-menagerie-screensaver --enable
+```
 
-3. **Disable Omarchy's built-in screensaver** so both don't launch on idle:
-   Set `"screensaver": 0` under `"idle"` in `~/.config/omarchy/shell.json`:
-   ```json
-   "idle": {
-     "screensaver": 0,
-     "lock": 300
-   }
-   ```
-   *(The plugin's own idle timeout defaults to `150` seconds and respects `stay-awake` and app inhibitors.)*
+On first run, the plugin will automatically:
+1. Download the prebuilt `x86_64` binary built by GitHub Actions from the latest release and verify it against `SHA256SUMS` (no Rust install needed).
+2. Enable Omarchy's `screensaver-off` toggle so the built-in `ttfx` screensaver doesn't launch underneath your creatures (your `shell.json` is left untouched).
 
-4. **Restart the shell:**
-   ```bash
-   omarchy restart shell
-   ```
+### Building from source (optional / non-`x86_64`)
+
+If you prefer compiling from source or are on another architecture (e.g., `aarch64`), install Rust (`omarchy install dev-env rust` or [rustup](https://rustup.rs)) and run:
+
+```bash
+~/.config/omarchy/plugins/io.github.cengborg.math-menagerie-screensaver/build.sh
+```
 
 ## Usage & Controls
 
@@ -75,7 +63,7 @@ While the screensaver is open:
 
 ```bash
 omarchy plugin update io.github.cengborg.math-menagerie-screensaver
-~/.config/omarchy/plugins/io.github.cengborg.math-menagerie-screensaver/build.sh
+rm -f ~/.config/omarchy/plugins/io.github.cengborg.math-menagerie-screensaver/bin/creatures-screensaver
 omarchy restart shell
 ```
 
@@ -90,7 +78,8 @@ omarchy restart shell
 ```bash
 omarchy plugin remove io.github.cengborg.math-menagerie-screensaver
 ```
-Restore `"screensaver": 150` under `"idle"` in `~/.config/omarchy/shell.json` if you want Omarchy's default screensaver back.
+
+If this plugin enabled `screensaver-off`, disabling or removing it automatically restores Omarchy's default screensaver.
 
 ## License
 
