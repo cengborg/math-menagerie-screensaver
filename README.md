@@ -23,7 +23,7 @@ All 16 procedural creatures are evaluated point-by-point for $i \in \{0, \dots, 
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \tfrac{x}{4} - 12.5,\quad e = \tfrac{y}{9} + 5,\quad o = \tfrac{\sqrt{k^2 + e^2}}{9} \\
 q &= x + 99 + \tan\!\left(\tfrac{1}{k}\right) \\
@@ -32,7 +32,7 @@ c &= \tfrac{oe}{30} - \tfrac{t}{8} \\
 X &= 0.7q\sin c + 9\cos\!\left(\tfrac{y}{19} + t\right) + 200 \\
 Y &= 200 + 0.5q\cos c
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -45,7 +45,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \tfrac{x}{8} - 12.5,\quad e = \tfrac{y}{8} - 12.5 \\
 o &= \tfrac{\sqrt{k^2 + e^2}}{12}\cos\!\left(\sin\!\tfrac{k}{2}\cos\!\tfrac{e}{2}\right) \\
@@ -53,7 +53,7 @@ d &= 5\cos o \\
 X &= \tfrac{x + dk\left(\sin(2d + t) + \tfrac{\sin(yo^2)}{9}\right)}{1.5} + 133 \\
 Y &= 1.5\left(\tfrac{y}{3} - 40d + 19\cos(d + t)\right) + 300
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -66,7 +66,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= (4 + \cos y)\cos\!\tfrac{x}{4},\quad e = \tfrac{y}{8} - 20 \\
 d &= \sqrt{k^2 + e^2},\quad c = d - t \\
@@ -74,7 +74,7 @@ q &= \sin 3k + k\sin\!\left(\tfrac{y}{19} + 9\right)\bigl(6 + \sin(14e - d)\bigr
 X &= q\cos\!\left(\tfrac{d}{8} + \tfrac{t}{4}\right) + 50\cos c + 200 \\
 Y &= q\sin c + 7d\sin\!\tfrac{c}{4} + 200
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -87,7 +87,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \tfrac{x}{8} - 12.5,\quad e = \tfrac{y}{8} - 12 \\
 o &= 3 - \tfrac{\sqrt{k^2 + e^2}}{3} \\
@@ -95,7 +95,7 @@ d &= -4\sin\!\tfrac{k}{2}\cos e,\quad c = d + t \\
 X &= 0.7\,(x + e\cos t + dk\sin c) + ko + 130 \\
 Y &= 0.7\,(y - 19d + de\cos c) + 130
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -108,7 +108,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \left(4 + \sin\!\left(\tfrac{x}{11} + 8t\right)\right)\cos\!\tfrac{x}{14},\quad e = \tfrac{y}{8} - 19 \\
 d &= \sqrt{k^2 + e^2} + \sin\!\left(\tfrac{y}{9} + 2t\right) \\
@@ -117,7 +117,7 @@ c &= \tfrac{d^2}{49} - t \\
 X &= q + 50\cos c + 200 \\
 Y &= q\sin c + 39d - 440
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -130,7 +130,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= 9\cos\!\tfrac{x}{8},\quad e = \tfrac{y}{8} - 12.5 \\
 d &= \tfrac{k^2 + e^2}{99} + \tfrac{1}{2} + \tfrac{\sin t}{6} \\
@@ -139,7 +139,7 @@ c &= \tfrac{d}{2} + \tfrac{e}{69} - \tfrac{t}{16} \\
 X &= q\sin c + 200 \\
 Y &= (q + 19d)\cos c + 200
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -152,7 +152,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= (5 + \sin y)\cos 2x,\quad e = \tfrac{y}{6} - 13 \\
 d &= \sqrt{k^2 + e^2} - 3 \\
@@ -161,7 +161,7 @@ c &= d + 8(i \bmod 2) - \tfrac{t}{4} \\
 X &= q\sin c\cos\!\left(\tfrac{c}{4} + \tfrac{e}{3}\right) + 200 \\
 Y &= \tfrac{qd}{9}\cos\!\left(\tfrac{c}{2} + 7\right) + 200
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -174,7 +174,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \cos 7y \cdot \begin{cases} 31\sin\!\left(9y + \tfrac{t}{8}\right) & y < 19 \\ 9 & y \ge 19 \end{cases} \\
 e &= \tfrac{y}{8} - 13,\quad o = \tfrac{\sqrt{k^2 + e^2}}{6} \\
@@ -182,7 +182,7 @@ q &= 59 + \tfrac{\cos y}{k} + \tfrac{4k}{o}\left(\tfrac{45}{oe} + \sin(3o - 9e -
 c &= \tfrac{o}{2} - \tfrac{e}{6} - \tfrac{t}{8} + 3(i \bmod 2) \\
 X &= q\sin c + 200,\quad Y = 200 + (q + 70)\cos c
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -195,7 +195,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \cos 9y \cdot \begin{cases} 19\sin(t + y) & y < 9 \\ 9 & y \ge 9 \end{cases} \\
 e &= \tfrac{y}{8} - 13,\quad o = \sqrt{k^2 + e^2} \\
@@ -204,7 +204,7 @@ c &= \tfrac{oe}{96} + t + 9(i \bmod 2) \\
 X &= q\sin c + 40\sin\!\tfrac{c}{2} + 200 \\
 Y &= 200 + (q + 70)\cos c
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -217,7 +217,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \tfrac{x}{8} - 12.5,\quad e = \tfrac{y}{8} - 12 \\
 o &= 2 - \tfrac{\sqrt{k^2 + e^2}}{3} \\
@@ -225,7 +225,7 @@ d &= -5\left\lvert\sin\!\tfrac{k}{2}\cos\!\tfrac{3e}{5}\right\rvert,\quad c = d 
 X &= 0.7\,(x + e\cos t + dk\sin c) + ko + 130 \\
 Y &= 0.7\left(y - 9do + \tfrac{ye}{19} + de\cos c\right) + eo + 150
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -238,7 +238,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= 5\cos\!\tfrac{x}{19}\cos\!\tfrac{y}{30},\quad e = \tfrac{y}{8} - 12 \\
 d &= \tfrac{k^2 + e^2}{59} + 2,\quad c = \tfrac{d^2}{7} - t \\
@@ -247,7 +247,7 @@ q &= 4\sin(9\operatorname{atan2}(k, e)) + 9\sin(d - t) \\
 X &= q + 50\cos c + 200 \\
 Y &= q\sin c + 45d - 9
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -260,7 +260,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \cos 99y \cdot \begin{cases} 20 + 8\sin y & y < 9 \\ 11 & y \ge 9 \end{cases} \\
 e &= \tfrac{y}{8} - 13,\quad o = \tfrac{\sqrt{k^2 + e^2}}{6} \\
@@ -269,7 +269,7 @@ c &= \tfrac{o}{3} - \tfrac{e}{5} + 8(i \bmod 4) - \tfrac{t}{8} \\
 X &= q\sin c - 89\cos\!\tfrac{c}{3} + 200 \\
 Y &= 200 + (q + 70)\cos c
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -282,7 +282,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \cos 7y \cdot \begin{cases} 31\sin\!\left(8y + \tfrac{t}{8}\right) & y < 19 \\ 9 & y \ge 19 \end{cases} \\
 e &= \tfrac{y}{8} - 13,\quad o = \tfrac{\sqrt{k^2 + e^2}}{5} \\
@@ -291,7 +291,7 @@ c &= \tfrac{o}{2} - \tfrac{e}{6} - \tfrac{t}{8} + 8(i \bmod 2) \\
 X &= q\sin c + 200 \\
 Y &= 200 + q\cos c - 99\sin\!\tfrac{c}{3}
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -304,14 +304,14 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 (x', y', z') &= \bigl(x + a(y - x)d,\; y + (x(b - z) - y)d,\; z + (xy - cz)d\bigr) \\
 \theta &= \tfrac{\pi t}{60} - \tfrac{x^2}{139} + \tfrac{z}{39} + 5.8(i \bmod 2) \\
 X &= 3.7x(\sin\theta + 1.2) + 200 \\
 Y &= 200 + \tfrac{z}{4}\sin\!\tfrac{\pi t}{60} + (79 - 5z)(-1)^i
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -324,7 +324,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= \bigl(5 + 4\sin(y + 4)\bigr)\cos\!\tfrac{i}{7},\quad e = \tfrac{y}{5} - 8 \\
 d &= \sqrt{k^2 + e^2} - \sin\!\left(2t - \tfrac{k^2}{9}\right) \\
@@ -333,7 +333,7 @@ q &= 3\sin 2k + 19\sin(3t - d) \\
 c &= \tfrac{d}{2} - t \\
 X &= q\sin c + 200,\quad Y = q\cos c + 9d + 150
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
@@ -346,7 +346,7 @@ $$
 </td>
 <td valign="middle">
 
-$$
+```math
 \begin{aligned}
 k &= (4 + \sin 2y)\cos\!\tfrac{i}{7},\quad e = \tfrac{y}{5} - 11 \\
 d &= \sqrt{k^2 + e^2} \\
@@ -354,7 +354,7 @@ q &= 99 + 3\sin 3k + \tfrac{ky}{18}\bigl(e + 2\sin(3t - d) + \sin 9e\bigr) \\
 c &= \tfrac{d}{6} - \tfrac{e}{9} - \tfrac{t}{3} + \tfrac{\sin(3t - 3e - 2d)}{9} \\
 X &= q\sin c + 200,\quad Y = q\cos c + 200
 \end{aligned}
-$$
+```
 
 </td>
 </tr>
