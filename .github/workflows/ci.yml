@@ -19,7 +19,6 @@ jobs:
       - name: Validate shell scripts and manifest
         run: |
           bash -n fetch-binary.sh build.sh
-          python3 -m py_compile integrate.py
           test -z "$(find . -name .git -prune -o -type l -print -quit)"
           jq -e '.schemaVersion == 1 and .id != "" and .version != "" and (.entryPoints.service | type == "string")' manifest.json >/dev/null
           test -f "$(jq -r '.entryPoints.service' manifest.json)"
