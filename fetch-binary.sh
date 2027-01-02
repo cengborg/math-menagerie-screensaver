@@ -14,30 +14,70 @@ MAX_BYTES=$((10 * 1024 * 1024)) # 10 MiB hard cap (release binaries are < 1 MiB)
 CONNECT_TIMEOUT=15
 MAX_TIME=60
 
-if [[ -f "$BIN" && -x "$BIN" && -f "$STAMP" ]]; then
-  CURRENT_TAG="$(<"$STAMP")"
-  if [[ "$CURRENT_TAG" == "local" || "$CURRENT_TAG" == "$RELEASE_TAG" ]]; then
-    exit 0
+MODE="fetch"
+if [[ "${1:-}" == "--verify" ]]; then
+  MODE="verify"
+  shift
+fi
+if [[ $# -ne 0 ]]; then
+  echo "Usage: $0 [--verify]" >&2
+  exit 2
+fi
+
+if [[ -L "$BIN_DIR" ]]; then
+  echo "Refusing to use symlinked bin directory: $BIN_DIR" >&2
+  exit 1
+fi
+
+CURRENT_TAG=""
+if [[ ! -L "$STAMP" && -f "$STAMP" ]]; then
+  STAMP_SIZE="$(wc -c < "$STAMP")"
+  if [[ "$STAMP_SIZE" -le 64 ]]; then
+    CURRENT_TAG="$(<"$STAMP")"
   fi
 fi
 
-case "$(uname -m)" in
-  x86_64)
-    ASSET="creatures-screensaver-x86_64-linux"
-    EXPECTED_SHA256="58cdab3967124701273f6a1fca24997e025f8889537e5d40d459dfe38153c557"
-    ;;
-  aarch64 | arm64)
-    ASSET="creatures-screensaver-aarch64-linux"
-    EXPECTED_SHA256="5c87144e57672ed771de95b5a65eb0cc12794819d6f4a29387601c75c49902a6"
-    ;;
-  *)
-    echo "No prebuilt binary for architecture '$(uname -m)'. Run $DIR/build.sh to compile from source." >&2
-    exit 1
-    ;;
-esac
+# Explicit path for user-built binaries produced by build.sh (stamped "local").
+# Never verify against release hashes or overwrite them during auto-update.
+if [[ "$CURRENT_TAG" == "local" && ! -L "$BIN" && -f "$BIN" && -x "$BIN" ]]; then
+  exit 0
+fi
 
-if [[ -L "$BIN_DIR" ]]; then
-  echo "Refusing to write into symlinked bin directory: $BIN_DIR" >&2
+resolve_release_asset() {
+  case "$(uname -m)" in
+    x86_64)
+      ASSET="creatures-screensaver-x86_64-linux"
+      EXPECTED_SHA256="58cdab3967124701273f6a1fca24997e025f8889537e5d40d459dfe38153c557"
+      ;;
+    aarch64 | arm64)
+      ASSET="creatures-screensaver-aarch64-linux"
+      EXPECTED_SHA256="5c87144e57672ed771de95b5a65eb0cc12794819d6f4a29387601c75c49902a6"
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+verify_managed_binary() {
+  [[ "$CURRENT_TAG" == "$RELEASE_TAG" ]] || return 1
+  [[ ! -L "$BIN" && -f "$BIN" && -x "$BIN" ]] || return 1
+  printf '%s  %s\n' "$EXPECTED_SHA256" "$BIN" | sha256sum -c --status -
+}
+
+if ! resolve_release_asset; then
+  if [[ "$MODE" == "verify" ]]; then
+    exit 1
+  fi
+  echo "No prebuilt binary for architecture '$(uname -m)'. Run $DIR/build.sh to compile from source." >&2
+  exit 1
+fi
+
+if verify_managed_binary; then
+  exit 0
+fi
+
+if [[ "$MODE" == "verify" ]]; then
   exit 1
 fi
 

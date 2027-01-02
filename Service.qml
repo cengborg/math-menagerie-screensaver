@@ -186,16 +186,23 @@ Item {
   }
 
   function startBinaryFetch() {
-    if (!root.autoDownload || binaryFetch.running) return
+    if (!root.autoDownload) {
+      if (!root.binaryReady) {
+        root.pendingCreature = ""
+        console.log("math-menagerie-screensaver: binary is missing or unverified and autoDownload is disabled; run build.sh or enable autoDownload")
+      }
+      return
+    }
+    if (binaryFetch.running) return
     root.binaryFetchTimedOut = false
     binaryFetch.running = true
     binaryFetchTimeout.restart()
   }
 
   function ensureBinary() {
-    if (binaryCheck.running) return
-    // Always check local binary first so an existing executable works immediately
-    // even when offline with a stale/missing release-tag stamp.
+    if (binaryCheck.running || binaryFetch.running) return
+    // Verify managed release binaries (pinned tag + SHA-256) or accept an
+    // explicit user-built binary stamped "local" by build.sh before launching.
     binaryCheck.running = true
   }
 
@@ -258,7 +265,7 @@ Item {
 
   Process {
     id: binaryCheck
-    command: ["bash", "-c", "[[ -f \"$1\" && -x \"$1\" ]]", "_", root.binaryPath]
+    command: ["bash", root.fetchScript, "--verify"]
     onExited: function(exitCode) {
       if (exitCode === 0) {
         root.binaryReady = true
@@ -267,9 +274,6 @@ Item {
           root.pendingCreature = ""
           Qt.callLater(function() { root.show(next) })
         }
-        // Still run fetch-binary.sh in the background to refresh stale release stamps
-        // (exits immediately when stamp matches or is "local").
-        root.startBinaryFetch()
       } else {
         root.binaryReady = false
         root.startBinaryFetch()
