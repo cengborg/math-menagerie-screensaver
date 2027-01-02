@@ -1,3 +1,19 @@
+<img width="640" height="360" alt="twin-centipedes" src="https://github.com/user-attachments/assets/c7729d68-5a7d-43c3-a7c6-7ebc8017fdd2" />
+<img width="640" height="360" alt="spine-jelly" src="https://github.com/user-attachments/assets/bdb81c4c-a286-4f47-87df-810f35b3a817" />
+<img width="640" height="360" alt="shrimp" src="https://github.com/user-attachments/assets/f56c3387-a7d5-439f-94d8-78a191d62c6d" />
+<img width="640" height="360" alt="sea-feather" src="https://github.com/user-attachments/assets/74e8c376-1eec-41d0-b94a-338d7102b821" />
+<img width="640" height="360" alt="scarab" src="https://github.com/user-attachments/assets/24c689b2-ada0-402b-b97b-565619e03486" />
+<img width="640" height="360" alt="ribbon-veil" src="https://github.com/user-attachments/assets/e1fe80d2-751d-41b6-ac2c-916e958c3ebb" />
+<img width="640" height="360" alt="plume" src="https://github.com/user-attachments/assets/5440d622-34ad-49ca-8528-1d0537c503a4" />
+<img width="640" height="360" alt="ouroboros" src="https://github.com/user-attachments/assets/c43251b1-ee0f-4b90-9d02-2455aa657824" />
+<img width="640" height="360" alt="manta" src="https://github.com/user-attachments/assets/831389f8-ab51-4edb-ab82-6ec4f35e7472" />
+<img width="640" height="360" alt="lorenz-butterfly" src="https://github.com/user-attachments/assets/65a5068e-49e7-4937-ad1b-4bd55af2e4b0" />
+<img width="640" height="360" alt="leviathan" src="https://github.com/user-attachments/assets/ba07af01-62d9-4c05-8146-b3d952c08e6e" />
+<img width="640" height="360" alt="kraken" src="https://github.com/user-attachments/assets/84e783e6-8f1c-4a5e-aa69-0fca67945214" />
+<img width="640" height="360" alt="kelp-leaf" src="https://github.com/user-attachments/assets/bb2ed2a0-6e1e-4ad0-b84f-0021fdd02b71" />
+<img width="640" height="360" alt="jellyfish" src="https://github.com/user-attachments/assets/a6469d5b-39a4-4f90-a485-b82735e4747e" />
+<img width="640" height="360" alt="gargoyle" src="https://github.com/user-attachments/assets/985dde0e-e2e2-46fc-b25a-93c5c58758e8" />
+<img width="640" height="360" alt="anemone" src="https://github.com/user-attachments/assets/f50240e5-1239-4a04-9810-ee54692642a7" />
 # Math menagerie screen saver
 
 A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — rendered white over a black background with swirling particle-scatter transitions.
