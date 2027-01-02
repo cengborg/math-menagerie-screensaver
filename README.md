@@ -1,6 +1,6 @@
 # Math menagerie screen saver
 
-A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — rendered with a crisp white CRT-phosphor glow over a subtly theme-tinted obsidian vignette backdrop and swirling particle-scatter transitions.
+A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — animated via parametric equations and numerical integration of differential equations, and rendered with a crisp white CRT-phosphor glow over a subtly theme-tinted obsidian vignette backdrop and swirling particle-scatter transitions.
 
 ## Credits
 
