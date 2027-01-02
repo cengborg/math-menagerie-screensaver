@@ -457,7 +457,7 @@ You can customize the plugin by adding optional fields to its entry in `~/.confi
 
 - Set `timeoutSeconds: 0` to disable idle launching (IPC-only).
 - Set `cycleSeconds: 0` to disable automatic creature cycling.
-- Set `hidpi: true` to allow native buffer scaling above `2560×1440` on 4K/HiDPI displays (uses more CPU and memory).
+- Set `hidpi: true` to allow native buffer scaling above `1920×1080` on 4K/HiDPI displays (uses more CPU and memory).
 - Set `autoDownload: false` to disable automatic binary downloads (build with `build.sh` instead).
 - Set `claimScreensaverOff: false` to manage Omarchy's `screensaver-off` toggle yourself (also releases the toggle if this plugin previously created it).
 

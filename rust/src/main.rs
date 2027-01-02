@@ -40,7 +40,7 @@ use wayland_client::{Connection, QueueHandle};
 use creatures::{Cache, CREATURES};
 
 const BASE_FPS: f32 = 20.0;
-const MAX_DEFAULT_PIXELS: u64 = 2560 * 1440;
+const MAX_DEFAULT_PIXELS: u64 = 1920 * 1080;
 
 struct Rng(u64);
 
@@ -165,6 +165,11 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
+#[inline]
+fn compute_dpi_scale(width: usize, height: usize) -> f32 {
+    (width.min(height) as f32 / 1080.0).max(0.5)
+}
+
 #[derive(Clone, Copy)]
 struct Mote {
     x: f32,
@@ -225,11 +230,21 @@ impl MoteField {
     }
 
     #[inline]
-    fn draw(&self, pixels: &mut [[u8; 4]], width: usize, height: usize, accent: (u8, u8, u8)) {
+    fn draw(
+        &self,
+        pixels: &mut [[u8; 4]],
+        width: usize,
+        height: usize,
+        accent: (u8, u8, u8),
+        dpi: f32,
+    ) {
         if width < 3 || height < 3 {
             return;
         }
         let t = self.time;
+        let scaled = dpi > 1.05;
+        let wf = width as i32;
+        let hf = height as i32;
         for m in &self.motes {
             let twinkle = 0.55 + 0.45 * (t * m.speed + m.phase).sin();
             let a = m.bright * twinkle * 0.44;
@@ -238,24 +253,64 @@ impl MoteField {
             let b = (lerp(250.0, lerp(242.0, accent.2 as f32, 0.25), m.cool) * a) as i32;
             let px = (m.x * (width as f32 - 2.0)) as usize;
             let py = (m.y * (height as f32 - 2.0)) as usize;
-            let idx = py * width + px;
-            pixels[idx] = add_rgb_px(pixels[idx], r, g, b);
-            // Tiny soft cross on brighter motes.
-            if m.bright > 0.58 {
-                let hr = r / 3;
-                let hg = g / 3;
-                let hb = b / 3;
-                if px > 0 {
-                    pixels[idx - 1] = add_rgb_px(pixels[idx - 1], hr, hg, hb);
+            if !scaled {
+                let idx = py * width + px;
+                pixels[idx] = add_rgb_px(pixels[idx], r, g, b);
+                // Tiny soft cross on brighter motes.
+                if m.bright > 0.58 {
+                    let hr = r / 3;
+                    let hg = g / 3;
+                    let hb = b / 3;
+                    if px > 0 {
+                        pixels[idx - 1] = add_rgb_px(pixels[idx - 1], hr, hg, hb);
+                    }
+                    if px + 1 < width {
+                        pixels[idx + 1] = add_rgb_px(pixels[idx + 1], hr, hg, hb);
+                    }
+                    if py > 0 {
+                        pixels[idx - width] = add_rgb_px(pixels[idx - width], hr, hg, hb);
+                    }
+                    if py + 1 < height {
+                        pixels[idx + width] = add_rgb_px(pixels[idx + width], hr, hg, hb);
+                    }
                 }
-                if px + 1 < width {
-                    pixels[idx + 1] = add_rgb_px(pixels[idx + 1], hr, hg, hb);
-                }
-                if py > 0 {
-                    pixels[idx - width] = add_rgb_px(pixels[idx - width], hr, hg, hb);
-                }
-                if py + 1 < height {
-                    pixels[idx + width] = add_rgb_px(pixels[idx + width], hr, hg, hb);
+            } else {
+                // Scale mote radius with DPI so ambient dust stays physically sized.
+                let radius = if m.bright > 0.58 {
+                    (dpi * 1.65).clamp(1.0, 6.0)
+                } else {
+                    (dpi * 0.95).clamp(1.0, 4.0)
+                };
+                let ir = radius.ceil() as i32;
+                let inv_r = 1.0 / radius;
+                let pxi = px as i32;
+                let pyi = py as i32;
+                for dy in -ir..=ir {
+                    let ny = pyi + dy;
+                    if ny < 0 || ny >= hf {
+                        continue;
+                    }
+                    let dy2 = (dy * dy) as f32;
+                    let row = ny as usize * width;
+                    for dx in -ir..=ir {
+                        let nx = pxi + dx;
+                        if nx < 0 || nx >= wf {
+                            continue;
+                        }
+                        let dist = ((dx * dx) as f32 + dy2).sqrt();
+                        if dist >= radius {
+                            continue;
+                        }
+                        let u = 1.0 - dist * inv_r;
+                        let w = if m.bright > 0.58 { u * u } else { u };
+                        let idx = row + nx as usize;
+                        pixels[idx] = add_rgb_px(
+                            pixels[idx],
+                            (r as f32 * w) as i32,
+                            (g as f32 * w) as i32,
+                            (b as f32 * w) as i32,
+                        );
+                    }
                 }
             }
         }
@@ -267,6 +322,21 @@ impl MoteField {
 struct SurfaceRenderer {
     hits: Vec<u8>,
     touched: Vec<usize>,
+    // 1080p-normalized density grid used on HiDPI outputs (>1080p) so hit-level
+    // distribution and bloom energy stay identical across resolutions while
+    // geometry remains crisp at native pixel resolution.
+    density: Vec<u8>,
+    dens_touched: Vec<usize>,
+    dens_w: usize,
+    dens_h: usize,
+    // Sparse max-composited core splat buffer (HiDPI only): packs
+    // (weight_0_255 << 3) | level_1_6 so dense clusters never blow out.
+    splat_buf: Vec<u16>,
+    splat_touched: Vec<usize>,
+    // Precomputed DPI-scaled splat & halo kernels (rebuilt only on resize).
+    core_offsets: Vec<(i32, i32, u8)>,
+    core_ir: i32,
+    halo_offsets: Vec<(i32, i32, i32)>,
     bg_buf: Vec<[u8; 4]>,
     bloom_div: usize,
     bloom_w: usize,
@@ -280,6 +350,7 @@ struct SurfaceRenderer {
     persist_creature: Option<usize>,
     width: usize,
     height: usize,
+    dpi: f32,
     theme: Theme,
 }
 
@@ -288,6 +359,15 @@ impl SurfaceRenderer {
         Self {
             hits: Vec::new(),
             touched: Vec::with_capacity(42_000),
+            density: Vec::new(),
+            dens_touched: Vec::with_capacity(42_000),
+            dens_w: 0,
+            dens_h: 0,
+            splat_buf: Vec::new(),
+            splat_touched: Vec::with_capacity(96_000),
+            core_offsets: Vec::new(),
+            core_ir: 0,
+            halo_offsets: Vec::new(),
             bg_buf: Vec::new(),
             bloom_div: 4,
             bloom_w: 0,
@@ -300,6 +380,7 @@ impl SurfaceRenderer {
             persist_creature: None,
             width: 0,
             height: 0,
+            dpi: 1.0,
             theme,
         }
     }
@@ -311,8 +392,85 @@ impl SurfaceRenderer {
         }
         self.width = width;
         self.height = height;
+        self.dpi = compute_dpi_scale(width, height);
         self.hits.clear();
         self.hits.resize(size, 0);
+
+        if self.dpi > 1.02 {
+            self.dens_w = ((width as f32 / self.dpi).round() as usize).max(1);
+            self.dens_h = ((height as f32 / self.dpi).round() as usize).max(1);
+            let dsize = self.dens_w * self.dens_h;
+            self.density.clear();
+            self.density.resize(dsize, 0);
+            self.splat_buf.clear();
+            self.splat_buf.resize(size, 0);
+
+            // Precompute DPI-scaled round core footprint (unit = 255 at center).
+            let core_rad = (self.dpi * 0.68).clamp(0.75, 2.5);
+            self.core_ir = core_rad.ceil() as i32;
+            self.core_offsets.clear();
+            for dy in -self.core_ir..=self.core_ir {
+                for dx in -self.core_ir..=self.core_ir {
+                    let dist = ((dx * dx + dy * dy) as f32).sqrt();
+                    let w = if dx == 0 && dy == 0 {
+                        1.0
+                    } else if dist <= core_rad + 0.35 {
+                        (1.0 - dist / (core_rad + 0.65)).clamp(0.0, 1.0)
+                    } else {
+                        continue;
+                    };
+                    let w8 = (w * 255.0).round() as u8;
+                    if w8 >= 24 {
+                        self.core_offsets.push((dx, dy, w8));
+                    }
+                }
+            }
+
+            // Precompute DPI-scaled halo kernel once per resize; normalized to
+            // match 1080p's total halo flux (4 neighbors × 1.0, scaled by dpi²).
+            let halo_rad = (self.dpi * 1.10).clamp(1.2, 3.2);
+            let halo_ir = halo_rad.ceil() as i32;
+            let mut raw_halo: Vec<(i32, i32, i32)> = Vec::new();
+            for dy in -halo_ir..=halo_ir {
+                for dx in -halo_ir..=halo_ir {
+                    if dx == 0 && dy == 0 {
+                        continue;
+                    }
+                    let dist = ((dx * dx + dy * dy) as f32).sqrt();
+                    if dist >= halo_rad + 0.35 {
+                        continue;
+                    }
+                    let w = (1.0 - dist / (halo_rad + 0.35)).clamp(0.0, 1.0);
+                    raw_halo.push((dx, dy, (w * 256.0).round() as i32));
+                }
+            }
+            let halo_wsum: i32 = raw_halo.iter().map(|&(_, _, w)| w).sum::<i32>().max(1);
+            let halo_scale_256 =
+                ((4.0 * 256.0 * (self.dpi * self.dpi)) / halo_wsum as f32).round() as i32;
+            self.halo_offsets.clear();
+            for (dx, dy, w) in raw_halo {
+                let sw = (w * halo_scale_256) >> 8;
+                if sw > 12 {
+                    self.halo_offsets.push((dx, dy, sw));
+                }
+            }
+            if self.halo_offsets.is_empty() {
+                self.halo_offsets.push((-1, 0, 256));
+                self.halo_offsets.push((1, 0, 256));
+                self.halo_offsets.push((0, -1, 256));
+                self.halo_offsets.push((0, 1, 256));
+            }
+        } else {
+            self.dens_w = width;
+            self.dens_h = height;
+            self.density.clear();
+            self.splat_buf.clear();
+            self.core_offsets.clear();
+            self.core_ir = 0;
+            self.halo_offsets.clear();
+        }
+        self.dens_touched.clear();
+        self.splat_touched.clear();
 
         // Precompute near-black backdrop with a subtle radial vignette.
         self.bg_buf.clear();
@@ -342,7 +500,7 @@ impl SurfaceRenderer {
         }
 
         // Dynamic bloom downsample (~270px tall regardless of resolution)
-        // keeps bloom halo size & CPU cost consistent from 720p to 4K.
+        // keeps bloom halo size & CPU cost consistent from 720p to 4K+.
         self.bloom_div = ((height + 135) / 270).clamp(2, 12);
         self.bloom_w = (width + self.bloom_div - 1) / self.bloom_div;
         self.bloom_h = (height + self.bloom_div - 1) / self.bloom_div;
@@ -431,27 +589,99 @@ impl SurfaceRenderer {
 
         let bw = self.bloom_w;
         let bh = self.bloom_h;
+        if bw == 0 || bh == 0 {
+            return;
+        }
         let bdiv = self.bloom_div;
-        // Softly composite non-zero bloom tiles back over the full-res frame.
-        for by in 0..bh {
-            let y0 = by * bdiv;
-            let y1 = (y0 + bdiv).min(height);
-            let brow = by * bw;
-            for bx in 0..bw {
-                let p = self.bloom_a[brow + bx];
-                if p[0] < 0.8 && p[1] < 0.8 && p[2] < 0.8 {
+        let half = bdiv / 2;
+
+        // Zero-shift bilinear upsample using 16.16 fixed-point row stepping
+        // so HiDPI halos stay silky smooth without square blocks or float overhead.
+        let y_steps = bh + 1;
+        let x_steps = bw + 1;
+        for gy in 0..y_steps {
+            let y0 = if gy == 0 { 0 } else { (gy - 1) * bdiv + half };
+            let y1 = if gy == bh { height } else { (gy * bdiv + half).min(height) };
+            if y0 >= y1 {
+                continue;
+            }
+            let by0 = gy.saturating_sub(1);
+            let by1 = gy.min(bh - 1);
+            let row0 = by0 * bw;
+            let row1 = by1 * bw;
+            let dy_span = (y1 - y0).max(1) as f32;
+            let inv_dy = 1.0 / dy_span;
+
+            for gx in 0..x_steps {
+                let x0 = if gx == 0 { 0 } else { (gx - 1) * bdiv + half };
+                let x1 = if gx == bw { width } else { (gx * bdiv + half).min(width) };
+                if x0 >= x1 {
                     continue;
                 }
-                let r = p[0] as i32;
-                let g = p[1] as i32;
-                let b = p[2] as i32;
-                let x0 = bx * bdiv;
-                let x1 = (x0 + bdiv).min(width);
+                let bx0 = gx.saturating_sub(1);
+                let bx1 = gx.min(bw - 1);
+                let c00 = self.bloom_a[row0 + bx0];
+                let c10 = self.bloom_a[row0 + bx1];
+                let c01 = self.bloom_a[row1 + bx0];
+                let c11 = self.bloom_a[row1 + bx1];
+                // Skip completely dark quadrants immediately.
+                let max_ch = (c00[0] + c00[1] + c00[2])
+                    .max(c10[0] + c10[1] + c10[2])
+                    .max(c01[0] + c01[1] + c01[2])
+                    .max(c11[0] + c11[1] + c11[2]);
+                if max_ch < 1.0 {
+                    continue;
+                }
+                let inv_dx = 1.0 / (x1 - x0).max(1) as f32;
+                let fp = 65536.0f32;
+                let mut row_l_r = c00[0];
+                let mut row_l_g = c00[1];
+                let mut row_l_b = c00[2];
+                let mut row_r_r = c10[0];
+                let mut row_r_g = c10[1];
+                let mut row_r_b = c10[2];
+                let dly_r = (c01[0] - c00[0]) * inv_dy;
+                let dly_g = (c01[1] - c00[1]) * inv_dy;
+                let dly_b = (c01[2] - c00[2]) * inv_dy;
+                let dry_r = (c11[0] - c10[0]) * inv_dy;
+                let dry_g = (c11[1] - c10[1]) * inv_dy;
+                let dry_b = (c11[2] - c10[2]) * inv_dy;
+                // Sample at pixel centers (+0.5 * inv_dy).
+                row_l_r += dly_r * 0.5;
+                row_l_g += dly_g * 0.5;
+                row_l_b += dly_b * 0.5;
+                row_r_r += dry_r * 0.5;
+                row_r_g += dry_g * 0.5;
+                row_r_b += dry_b * 0.5;
+
                 for y in y0..y1 {
-                    let row = y * width;
-                    for x in x0..x1 {
-                        pixels[row + x] = add_rgb_px(pixels[row + x], r, g, b);
+                    let dr_f = (row_r_r - row_l_r) * inv_dx;
+                    let dg_f = (row_r_g - row_l_g) * inv_dx;
+                    let db_f = (row_r_b - row_l_b) * inv_dx;
+                    let mut r_fp = ((row_l_r + dr_f * 0.5) * fp) as i32;
+                    let mut g_fp = ((row_l_g + dg_f * 0.5) * fp) as i32;
+                    let mut b_fp = ((row_l_b + db_f * 0.5) * fp) as i32;
+                    let dr_fp = (dr_f * fp) as i32;
+                    let dg_fp = (dg_f * fp) as i32;
+                    let db_fp = (db_f * fp) as i32;
+                    let base = y * width;
+                    for p in &mut pixels[base + x0..base + x1] {
+                        let rb = (r_fp.max(0) >> 16) as u8;
+                        let gb = (g_fp.max(0) >> 16) as u8;
+                        let bb = (b_fp.max(0) >> 16) as u8;
+                        p[0] = p[0].saturating_add(bb);
+                        p[1] = p[1].saturating_add(gb);
+                        p[2] = p[2].saturating_add(rb);
+                        r_fp += dr_fp;
+                        g_fp += dg_fp;
+                        b_fp += db_fp;
                     }
+                    row_l_r += dly_r;
+                    row_l_g += dly_g;
+                    row_l_b += dly_b;
+                    row_r_r += dry_r;
+                    row_r_g += dry_g;
+                    row_r_b += dry_b;
                 }
             }
         }
@@ -485,7 +715,9 @@ impl SurfaceRenderer {
         pixels.copy_from_slice(&self.bg_buf);
 
         // Subtle drifting ambient dust motes behind the creature.
-        motes.draw(pixels, width, height, self.theme.accent);
+        let dpi = self.dpi;
+        let use_hidpi_density = dpi > 1.02;
+        motes.draw(pixels, width, height, self.theme.accent, dpi);
 
         // Faint CRT tube persistence decay (sparse list, clears cleanly on creature swap).
         if self.persist_creature != Some(meta_idx) {
@@ -513,11 +745,21 @@ impl SurfaceRenderer {
             std::mem::swap(&mut self.persist_touched, &mut self.persist_next);
         }
 
-        // Sparse-clear previous hit buffer & bloom seed buffer.
+        // Sparse-clear previous hit buffer, HiDPI density/splat buffers & bloom seed buffer.
         for &idx in &self.touched {
             self.hits[idx] = 0;
         }
         self.touched.clear();
+        if use_hidpi_density {
+            for &didx in &self.dens_touched {
+                self.density[didx] = 0;
+            }
+            self.dens_touched.clear();
+            for &sidx in &self.splat_touched {
+                self.splat_buf[sidx] = 0;
+            }
+            self.splat_touched.clear();
+        }
         for b in &mut self.bloom_a {
             *b = [0.0; 3];
         }
@@ -540,6 +782,10 @@ impl SurfaceRenderer {
         let half_h = height as f32 * 0.5;
         let wf = width as i32;
         let hf = height as i32;
+        let dens_w = self.dens_w;
+        let dens_h = self.dens_h;
+        let dens_sx = dens_w as f32 / width as f32;
+        let dens_sy = dens_h as f32 / height as f32;
 
         // Smooth particle-scatter amount (0 = intact, 1 = dispersed).
         let sc_amt = scatter * scatter;
@@ -547,6 +793,8 @@ impl SurfaceRenderer {
 
         let hits = &mut self.hits;
         let touched = &mut self.touched;
+        let density = &mut self.density;
+        let dens_touched = &mut self.dens_touched;
         let mut pt_i = 0u32;
 
         cache.render(phase, |ox, oy| {
@@ -585,12 +833,29 @@ impl SurfaceRenderer {
                 return;
             }
             let idx = (iy as usize) * width + (ix as usize);
-            let v = hits[idx];
-            if v == 0 {
-                hits[idx] = 1;
-                touched.push(idx);
-            } else if v < 6 {
-                hits[idx] = v + 1;
+            if use_hidpi_density {
+                if hits[idx] == 0 {
+                    hits[idx] = 1;
+                    touched.push(idx);
+                }
+                let bx = ((ix as f32 * dens_sx) as usize).min(dens_w - 1);
+                let by = ((iy as f32 * dens_sy) as usize).min(dens_h - 1);
+                let didx = by * dens_w + bx;
+                let dv = density[didx];
+                if dv == 0 {
+                    density[didx] = 1;
+                    dens_touched.push(didx);
+                } else if dv < 6 {
+                    density[didx] = dv + 1;
+                }
+            } else {
+                let v = hits[idx];
+                if v == 0 {
+                    hits[idx] = 1;
+                    touched.push(idx);
+                } else if v < 6 {
+                    hits[idx] = v + 1;
+                }
             }
         });
 
@@ -614,6 +879,10 @@ impl SurfaceRenderer {
             lerp(250.0, ac.2, 0.05),
         );
         let warm = pure_white;
+
+        let bw = self.bloom_w;
+        let bh = self.bloom_h;
+        let bdiv = self.bloom_div;
 
         let mut core_rgb = [(0i32, 0i32, 0i32); 7];
         let mut halo_rgb = [(0i32, 0i32, 0i32); 7];
@@ -685,79 +954,198 @@ impl SurfaceRenderer {
             ];
         }
 
-        // Scale `+` dot splat radius smoothly with output height (0 on tiny,
-        // 1 on 720p-1440p, 2 on 4K+).
-        let splat_radius = (height as f32 / 1080.0).round().clamp(0.0, 2.0) as usize;
-        let bw = self.bloom_w;
-        let bh = self.bloom_h;
-        let bdiv = self.bloom_div;
         let bloom_cap = 240.0;
 
-        // Pass 1: silky anti-aliased `+` dot splats + seed dynamic-res bloom.
-        for &idx in &self.touched {
-            let level = self.hits[idx] as usize;
-            let (cr, cg, cb) = core_rgb[level];
-            pixels[idx] = add_rgb_px(pixels[idx], cr, cg, cb);
-
-            // Seed CRT phosphor persistence with a subtle fraction of this frame's hit.
-            if scatter < 0.15 {
-                let pr = ((cr as u32) * 92) >> 8;
-                let pg = ((cg as u32) * 92) >> 8;
-                let pb = ((cb as u32) * 92) >> 8;
-                let prev = self.persist[idx];
-                if prev == 0 {
-                    self.persist_touched.push(idx);
-                }
-                let nr = ((prev >> 16) & 0xff).max(pr);
-                let ng = ((prev >> 8) & 0xff).max(pg);
-                let nb = (prev & 0xff).max(pb);
-                self.persist[idx] = (nr << 16) | (ng << 8) | nb;
-            }
-
-            let x = idx % width;
-            let y = idx / width;
-
-            if splat_radius >= 1 && level >= 2 {
-                let (hr, hg, hb) = halo_rgb[level];
-                if x > 0 {
-                    pixels[idx - 1] = add_rgb_px(pixels[idx - 1], hr, hg, hb);
-                }
-                if x + 1 < width {
-                    pixels[idx + 1] = add_rgb_px(pixels[idx + 1], hr, hg, hb);
-                }
-                if y > 0 {
-                    pixels[idx - width] = add_rgb_px(pixels[idx - width], hr, hg, hb);
-                }
-                if y + 1 < height {
-                    pixels[idx + width] = add_rgb_px(pixels[idx + width], hr, hg, hb);
-                }
-                if splat_radius >= 2 && level >= 3 {
-                    let h2r = hr / 2;
-                    let h2g = hg / 2;
-                    let h2b = hb / 2;
-                    if x > 1 {
-                        pixels[idx - 2] = add_rgb_px(pixels[idx - 2], h2r, h2g, h2b);
-                    }
-                    if x + 2 < width {
-                        pixels[idx + 2] = add_rgb_px(pixels[idx + 2], h2r, h2g, h2b);
-                    }
-                    if y > 1 {
-                        pixels[idx - width * 2] = add_rgb_px(pixels[idx - width * 2], h2r, h2g, h2b);
-                    }
-                    if y + 2 < height {
-                        pixels[idx + width * 2] = add_rgb_px(pixels[idx + width * 2], h2r, h2g, h2b);
-                    }
+        if use_hidpi_density {
+            // Seed bloom once per 1080p-normalized density bin so bloom energy
+            // matches 1080p exactly at 1440p, 4K, 5K, and beyond.
+            for &didx in &self.dens_touched {
+                let level = self.density[didx] as usize;
+                if level >= 2 {
+                    let dx = didx % dens_w;
+                    let dy = didx / dens_w;
+                    let bx = (dx.saturating_mul(bw) / dens_w).min(bw - 1);
+                    let by = (dy.saturating_mul(bh) / dens_h).min(bh - 1);
+                    let b = &mut self.bloom_a[by * bw + bx];
+                    let add = bloom_rgb[level];
+                    b[0] = (b[0] + add[0]).min(bloom_cap);
+                    b[1] = (b[1] + add[1]).min(bloom_cap);
+                    b[2] = (b[2] + add[2]).min(bloom_cap);
                 }
             }
 
-            if level >= 2 {
-                let bx = (x / bdiv).min(bw - 1);
-                let by = (y / bdiv).min(bh - 1);
-                let b = &mut self.bloom_a[by * bw + bx];
-                let add = bloom_rgb[level];
-                b[0] = (b[0] + add[0]).min(bloom_cap);
-                b[1] = (b[1] + add[1]).min(bloom_cap);
-                b[2] = (b[2] + add[2]).min(bloom_cap);
+            // Max-composite the precomputed DPI-scaled core footprint into splat_buf
+            // so dense clusters keep crisp detail and never blow out.
+            let is_int_2x = dens_w * 2 == width && dens_h * 2 == height;
+            let core_ir = self.core_ir as usize;
+            let core_offsets = &self.core_offsets;
+            let splat_buf = &mut self.splat_buf;
+            let splat_touched = &mut self.splat_touched;
+            for &idx in &self.touched {
+                let x = idx % width;
+                let y = idx / width;
+                let (bx, by) = if is_int_2x {
+                    (x >> 1, y >> 1)
+                } else {
+                    (
+                        ((x as f32 * dens_sx) as usize).min(dens_w - 1),
+                        ((y as f32 * dens_sy) as usize).min(dens_h - 1),
+                    )
+                };
+                let level = self.density[by * dens_w + bx] as usize;
+                let interior = x >= core_ir
+                    && x + core_ir < width
+                    && y >= core_ir
+                    && y + core_ir < height;
+                if interior {
+                    for &(dx, dy, w8) in core_offsets {
+                        let nidx = (idx as isize + dy as isize * width as isize + dx as isize) as usize;
+                        let prev = splat_buf[nidx];
+                        if prev == 0 {
+                            splat_touched.push(nidx);
+                            splat_buf[nidx] = ((w8 as u16) << 3) | (level as u16);
+                        } else if (level as u32 * w8 as u32)
+                            > ((prev & 0x7) as u32 * (prev >> 3) as u32)
+                        {
+                            splat_buf[nidx] = ((w8 as u16) << 3) | (level as u16);
+                        }
+                    }
+                } else {
+                    let xi = x as i32;
+                    let yi = y as i32;
+                    for &(dx, dy, w8) in core_offsets {
+                        let nx = xi + dx;
+                        let ny = yi + dy;
+                        if nx < 0 || nx >= wf || ny < 0 || ny >= hf {
+                            continue;
+                        }
+                        let nidx = ny as usize * width + nx as usize;
+                        let prev = splat_buf[nidx];
+                        if prev == 0 {
+                            splat_touched.push(nidx);
+                            splat_buf[nidx] = ((w8 as u16) << 3) | (level as u16);
+                        } else if (level as u32 * w8 as u32)
+                            > ((prev & 0x7) as u32 * (prev >> 3) as u32)
+                        {
+                            splat_buf[nidx] = ((w8 as u16) << 3) | (level as u16);
+                        }
+                    }
+                }
+            }
+
+            // Composite core splats + seed DPI-scaled phosphor persistence.
+            let seed_persist = scatter < 0.15;
+            for &sidx in &self.splat_touched {
+                let packed = self.splat_buf[sidx];
+                let level = (packed & 0x7) as usize;
+                let w = (packed >> 3) as i32;
+                let (cr0, cg0, cb0) = core_rgb[level];
+                let cr = (cr0 * w) >> 8;
+                let cg = (cg0 * w) >> 8;
+                let cb = (cb0 * w) >> 8;
+                pixels[sidx] = add_rgb_px(pixels[sidx], cr, cg, cb);
+
+                if seed_persist {
+                    let pr = ((cr as u32) * 92) >> 8;
+                    let pg = ((cg as u32) * 92) >> 8;
+                    let pb = ((cb as u32) * 92) >> 8;
+                    let prev = self.persist[sidx];
+                    if prev == 0 {
+                        self.persist_touched.push(sidx);
+                    }
+                    let nr = ((prev >> 16) & 0xff).max(pr);
+                    let ng = ((prev >> 8) & 0xff).max(pg);
+                    let nb = (prev & 0xff).max(pb);
+                    self.persist[sidx] = (nr << 16) | (ng << 8) | nb;
+                }
+            }
+
+            // Seed precomputed DPI-scaled soft halos once per dense bin (L2+).
+            let inv_dens_sx = width as f32 / dens_w as f32;
+            let inv_dens_sy = height as f32 / dens_h as f32;
+            let halo_offsets = &self.halo_offsets;
+            for &didx in &self.dens_touched {
+                let level = self.density[didx] as usize;
+                if level < 2 {
+                    continue;
+                }
+                let dx_b = didx % dens_w;
+                let dy_b = didx / dens_w;
+                let (cx, cy) = if is_int_2x {
+                    ((dx_b * 2 + 1) as i32, (dy_b * 2 + 1) as i32)
+                } else {
+                    (
+                        ((dx_b as f32 + 0.5) * inv_dens_sx) as i32,
+                        ((dy_b as f32 + 0.5) * inv_dens_sy) as i32,
+                    )
+                };
+                let (hr0, hg0, hb0) = halo_rgb[level];
+                for &(ox, oy, w256) in halo_offsets {
+                    let nx = cx + ox;
+                    let ny = cy + oy;
+                    if nx < 0 || nx >= wf || ny < 0 || ny >= hf {
+                        continue;
+                    }
+                    let nidx = ny as usize * width + nx as usize;
+                    pixels[nidx] = add_rgb_px(
+                        pixels[nidx],
+                        (hr0 * w256) >> 8,
+                        (hg0 * w256) >> 8,
+                        (hb0 * w256) >> 8,
+                    );
+                }
+            }
+        } else {
+            // Standard (<=1080p) fast path: 1:1 pixel density, crisp `+` dot splats + bloom seed.
+            let splat_radius = (height as f32 / 1080.0).round().clamp(0.0, 1.0) as usize;
+            for &idx in &self.touched {
+                let level = self.hits[idx] as usize;
+                let (cr, cg, cb) = core_rgb[level];
+                pixels[idx] = add_rgb_px(pixels[idx], cr, cg, cb);
+
+                // Seed CRT phosphor persistence with a subtle fraction of this frame's hit.
+                if scatter < 0.15 {
+                    let pr = ((cr as u32) * 92) >> 8;
+                    let pg = ((cg as u32) * 92) >> 8;
+                    let pb = ((cb as u32) * 92) >> 8;
+                    let prev = self.persist[idx];
+                    if prev == 0 {
+                        self.persist_touched.push(idx);
+                    }
+                    let nr = ((prev >> 16) & 0xff).max(pr);
+                    let ng = ((prev >> 8) & 0xff).max(pg);
+                    let nb = (prev & 0xff).max(pb);
+                    self.persist[idx] = (nr << 16) | (ng << 8) | nb;
+                }
+
+                let x = idx % width;
+                let y = idx / width;
+
+                if splat_radius >= 1 && level >= 2 {
+                    let (hr, hg, hb) = halo_rgb[level];
+                    if x > 0 {
+                        pixels[idx - 1] = add_rgb_px(pixels[idx - 1], hr, hg, hb);
+                    }
+                    if x + 1 < width {
+                        pixels[idx + 1] = add_rgb_px(pixels[idx + 1], hr, hg, hb);
+                    }
+                    if y > 0 {
+                        pixels[idx - width] = add_rgb_px(pixels[idx - width], hr, hg, hb);
+                    }
+                    if y + 1 < height {
+                        pixels[idx + width] = add_rgb_px(pixels[idx + width], hr, hg, hb);
+                    }
+                }
+
+                if level >= 2 {
+                    let bx = (x / bdiv).min(bw - 1);
+                    let by = (y / bdiv).min(bh - 1);
+                    let b = &mut self.bloom_a[by * bw + bx];
+                    let add = bloom_rgb[level];
+                    b[0] = (b[0] + add[0]).min(bloom_cap);
+                    b[1] = (b[1] + add[1]).min(bloom_cap);
+                    b[2] = (b[2] + add[2]).min(bloom_cap);
+                }
             }
         }
 
@@ -1314,7 +1702,7 @@ fn print_usage() {
          \x20 --creature <NAME>    Start with the named creature\n\
          \x20 --cycle <SECONDS>    Auto-cycle interval (0 disables cycling; default: 28)\n\
          \x20 --fps <FPS>          Target frame rate, 1-120 (default: 20)\n\
-         \x20 --hidpi              Allow HiDPI buffer scaling above 2560x1440\n\
+         \x20 --hidpi              Allow HiDPI buffer scaling above 1920x1080\n\
          \x20 --status-file <PATH> Atomically write the active creature name to PATH\n\
          \x20 --list               List all creature names and exit\n\
          \x20 --bench              Run a 1920x1080 rendering benchmark and exit\n\
@@ -1706,14 +2094,16 @@ mod tests {
     }
 
     #[test]
-    fn effective_scale_caps_at_1440p_unless_hidpi() {
+    fn effective_scale_caps_at_1080p_unless_hidpi() {
         assert_eq!(effective_buffer_scale(1920, 1080, 2, false), 1);
         assert_eq!(effective_buffer_scale(1920, 1080, 2, true), 2);
-        assert_eq!(effective_buffer_scale(1280, 720, 2, false), 2);
+        assert_eq!(effective_buffer_scale(1280, 720, 2, false), 1);
+        assert_eq!(effective_buffer_scale(1280, 720, 2, true), 2);
+        assert_eq!(effective_buffer_scale(960, 540, 2, false), 2);
         assert_eq!(effective_buffer_scale(2560, 1440, 2, false), 1);
         assert_eq!(effective_buffer_scale(2560, 1440, 2, true), 2);
         assert_eq!(effective_buffer_scale(1920, 1080, 1, false), 1);
-        assert_eq!(effective_buffer_scale(1000, 700, 3, false), 2);
+        assert_eq!(effective_buffer_scale(1000, 700, 3, false), 1);
     }
 
     #[test]
@@ -1752,5 +2142,43 @@ mod tests {
         assert_eq!((r2.width, r2.height), (240, 320));
         assert!(!r1.persist_touched.is_empty());
         assert!(!r2.persist_touched.is_empty());
+    }
+
+    #[test]
+    fn compute_dpi_scale_matches_common_displays() {
+        assert!((compute_dpi_scale(320, 180) - 0.5).abs() < 1e-4);
+        assert!((compute_dpi_scale(1280, 720) - (720.0 / 1080.0)).abs() < 1e-4);
+        assert!((compute_dpi_scale(1920, 1080) - 1.0).abs() < 1e-4);
+        assert!((compute_dpi_scale(1080, 1920) - 1.0).abs() < 1e-4);
+        assert!((compute_dpi_scale(2560, 1440) - (1440.0 / 1080.0)).abs() < 1e-4);
+        assert!((compute_dpi_scale(3840, 2160) - 2.0).abs() < 1e-4);
+        assert!((compute_dpi_scale(2160, 3840) - 2.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn hidpi_4k_preserves_1080p_bloom_energy() {
+        let theme = Theme {
+            bg: (8, 9, 11),
+            accent: (125, 174, 163),
+        };
+        let motes = MoteField::new(16);
+        let cache = Cache::build(1); // Jellyfish
+        let mut r1080 = SurfaceRenderer::new(theme);
+        let mut r4k = SurfaceRenderer::new(theme);
+        let mut b1080 = vec![[0u8; 4]; 1920 * 1080];
+        let mut b4k = vec![[0u8; 4]; 3840 * 2160];
+
+        r1080.draw_into(&mut b1080, 1920, 1080, 1, &cache, &motes, 0.0, 1.0, 0.0);
+        r4k.draw_into(&mut b4k, 3840, 2160, 1, &cache, &motes, 0.0, 1.0, 0.0);
+
+        let e1080: f64 = r1080.bloom_a.iter().map(|p| (p[0] + p[1] + p[2]) as f64).sum();
+        let e4k: f64 = r4k.bloom_a.iter().map(|p| (p[0] + p[1] + p[2]) as f64).sum();
+        let ratio = e4k / e1080.max(1.0);
+        assert!(
+            (0.95..=1.05).contains(&ratio),
+            "expected 4K bloom energy near 1080p (ratio={ratio:.4}, e1080={e1080:.1}, e4k={e4k:.1})"
+        );
+        assert!(!r4k.persist_touched.is_empty());
+        assert!(!r4k.splat_touched.is_empty());
     }
 }
