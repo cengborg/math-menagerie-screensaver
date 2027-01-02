@@ -20,21 +20,28 @@ Item {
   readonly property string configDir: (xdgConfigHome.startsWith("/") ? xdgConfigHome : home + "/.config") + "/omarchy"
   readonly property string stateDir: (xdgStateHome.startsWith("/") ? xdgStateHome : home + "/.local/state") + "/omarchy"
   readonly property string shellConfigPath: configDir + "/shell.json"
+  readonly property string menuExtPath: configDir + "/extensions/omarchy-menu.jsonc"
   readonly property string stayAwakeDir: stateDir + "/indicators"
+  readonly property string togglesDir: stateDir + "/toggles"
+  readonly property string idleMarkerPath: stateDir + "/math-menagerie-owned-idle-screensaver"
   readonly property string pluginDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "").replace(/\/$/, ""))
   readonly property string binaryPath: pluginDir + "/bin/creatures-screensaver"
   readonly property string fetchScript: pluginDir + "/fetch-binary.sh"
+  readonly property string integrateScript: pluginDir + "/integrate.py"
   readonly property string statusDir: xdgRuntimeDir.startsWith("/") ? xdgRuntimeDir : stateDir
   readonly property string statusPath: statusDir + "/creatures-screensaver.status"
   readonly property int binaryFetchTimeoutMs: 75000
 
   // Optional user overrides read from this plugin's entry in shell.json.
   property int timeoutSeconds: 150
+  property bool hasExplicitTimeout: false
+  property int savedIdleScreensaver: 0
   property int cycleSeconds: 28
   property int fps: 20
   property bool hidpi: false
   property bool autoDownload: true
-  property bool claimScreensaverOff: true
+  property bool claimIdleScreensaver: true
+  property bool claimMenuButton: true
 
   readonly property var creatureNames: [
     "Sea Feather",
@@ -56,6 +63,7 @@ Item {
   ]
 
   property bool stayAwake: false
+  property bool screensaverOff: false
   property bool binaryReady: false
   property bool binaryFetchTimedOut: false
   property bool completed: false
@@ -73,26 +81,37 @@ Item {
   }
 
   function applyShellConfig(rawText) {
-    const prevClaimOff = root.claimScreensaverOff
-    let nextTimeout = 150
+    const prevClaimIdle = root.claimIdleScreensaver
+    const prevClaimMenu = root.claimMenuButton
+    let explicitTimeout = false
+    let nextTimeout = root.savedIdleScreensaver > 0 ? root.savedIdleScreensaver : 150
     let nextCycle = 28
     let nextFps = 20
     let nextHidpi = false
     let nextAutoDownload = true
-    let nextClaimOff = true
+    let nextClaimIdle = true
+    let nextClaimMenu = true
 
     try {
       const cfg = JSON.parse(String(rawText || "{}"))
+      if (cfg && cfg.idle && typeof cfg.idle.screensaver === "number" && cfg.idle.screensaver > 0) {
+        nextTimeout = clampInt(cfg.idle.screensaver, nextTimeout, 1, 86400)
+      }
       const plugins = cfg && Array.isArray(cfg.plugins) ? cfg.plugins : []
       for (let i = 0; i < plugins.length; i++) {
         const entry = plugins[i]
         if (!entry || entry.id !== root.pluginId) continue
-        if (entry.timeoutSeconds !== undefined) nextTimeout = clampInt(entry.timeoutSeconds, nextTimeout, 0, 86400)
+        if (entry.timeoutSeconds !== undefined) {
+          explicitTimeout = true
+          nextTimeout = clampInt(entry.timeoutSeconds, nextTimeout, 0, 86400)
+        }
         if (entry.cycleSeconds !== undefined) nextCycle = clampInt(entry.cycleSeconds, nextCycle, 0, 86400)
         if (entry.fps !== undefined) nextFps = clampInt(entry.fps, nextFps, 1, 120)
         if (typeof entry.hidpi === "boolean") nextHidpi = entry.hidpi
         if (typeof entry.autoDownload === "boolean") nextAutoDownload = entry.autoDownload
-        if (typeof entry.claimScreensaverOff === "boolean") nextClaimOff = entry.claimScreensaverOff
+        if (typeof entry.claimIdleScreensaver === "boolean") nextClaimIdle = entry.claimIdleScreensaver
+        else if (typeof entry.claimScreensaverOff === "boolean") nextClaimIdle = entry.claimScreensaverOff
+        if (typeof entry.claimMenuButton === "boolean") nextClaimMenu = entry.claimMenuButton
         break
       }
     } catch (e) {
@@ -100,16 +119,22 @@ Item {
       return
     }
 
+    root.hasExplicitTimeout = explicitTimeout
     root.timeoutSeconds = nextTimeout
     root.cycleSeconds = nextCycle
     root.fps = nextFps
     root.hidpi = nextHidpi
     root.autoDownload = nextAutoDownload
-    root.claimScreensaverOff = nextClaimOff
+    root.claimIdleScreensaver = nextClaimIdle
+    root.claimMenuButton = nextClaimMenu
 
-    if (root.completed && prevClaimOff !== nextClaimOff) {
-      if (nextClaimOff) root.claimStockScreensaverOff()
-      else root.releaseOwnedScreensaverOff()
+    if (root.completed && prevClaimIdle !== nextClaimIdle) {
+      if (nextClaimIdle) root.claimIdle()
+      else root.releaseIdle()
+    }
+    if (root.completed && prevClaimMenu !== nextClaimMenu) {
+      if (nextClaimMenu) root.claimMenu()
+      else root.releaseMenu()
     }
   }
 
@@ -185,6 +210,10 @@ Item {
     if (!stayAwakeProbe.running) stayAwakeProbe.running = true
   }
 
+  function refreshScreensaverOff() {
+    if (!screensaverOffProbe.running) screensaverOffProbe.running = true
+  }
+
   function startBinaryFetch() {
     if (!root.autoDownload) {
       if (!root.binaryReady) {
@@ -206,31 +235,31 @@ Item {
     binaryCheck.running = true
   }
 
-  function claimStockScreensaverOff() {
-    if (!root.claimScreensaverOff) return
-    if (!screensaverOffClaim.running) screensaverOffClaim.running = true
+  function claimIdle() {
+    if (!root.claimIdleScreensaver) return
+    if (!idleClaimProcess.running) idleClaimProcess.running = true
   }
 
-  function releaseOwnedScreensaverOff() {
-    if (!screensaverOffRelease.running) screensaverOffRelease.running = true
+  function releaseIdle() {
+    if (!idleReleaseProcess.running) idleReleaseProcess.running = true
+  }
+
+  function claimMenu() {
+    if (!root.claimMenuButton) return
+    if (!menuClaimProcess.running) menuClaimProcess.running = true
+  }
+
+  function releaseMenu() {
+    if (!menuReleaseProcess.running) menuReleaseProcess.running = true
   }
 
   function maybeRestoreStockScreensaver() {
-    // Only restore screensaver-off when the plugin is actually disabled/removed
-    // (still enabled in shell.json during shell restart or logout), and only if
-    // this plugin itself turned screensaver-off on.
+    // Only restore idle.screensaver, legacy screensaver-off, and menu override
+    // when the plugin is actually disabled/removed (not during shell restart or logout).
     Quickshell.execDetached([
       "bash", "-c",
-      "sleep 0.5; " +
-      "id=\"$1\"; state_dir=\"$2\"; cfg=\"$3\"; " +
-      "marker=\"$state_dir/math-menagerie-owned-screensaver-off\"; " +
-      "toggle=\"$state_dir/toggles/screensaver-off\"; " +
-      "if [[ -f \"$marker\" && -f \"$cfg\" ]] && command -v jq >/dev/null 2>&1; then " +
-      "  status=0; " +
-      "  jq -e --arg id \"$id\" '((.disabledPlugins // []) | index($id)) == null and ((.plugins // []) | any(.id == $id and (.enabled != false)))' \"$cfg\" >/dev/null 2>&1 || status=$?; " +
-      "  if [[ \"$status\" -eq 1 ]]; then rm -f \"$toggle\" \"$marker\"; fi; " +
-      "fi",
-      "_", root.pluginId, root.stateDir, root.shellConfigPath
+      "sleep 0.5; python3 \"$1\" release-if-disabled --plugin-id \"$2\" --config \"$3\" --menu \"$4\" --state-dir \"$5\"",
+      "_", root.integrateScript, root.pluginId, root.shellConfigPath, root.menuExtPath, root.stateDir
     ])
   }
 
@@ -241,8 +270,10 @@ Item {
   Component.onCompleted: {
     root.completed = true
     refreshStayAwake()
+    refreshScreensaverOff()
     ensureBinary()
-    claimStockScreensaverOff()
+    claimIdle()
+    claimMenu()
   }
 
   Component.onDestruction: {
@@ -313,29 +344,44 @@ Item {
     }
   }
 
-  Process {
-    id: screensaverOffClaim
-    command: [
-      "bash", "-c",
-      "state_dir=\"$1\"; " +
-      "mkdir -p \"$state_dir/toggles\"; " +
-      "toggle=\"$state_dir/toggles/screensaver-off\"; " +
-      "marker=\"$state_dir/math-menagerie-owned-screensaver-off\"; " +
-      "if [[ ! -f \"$toggle\" ]]; then touch \"$toggle\" \"$marker\"; fi",
-      "_", root.stateDir
-    ]
+  FileView {
+    id: idleMarkerFile
+    path: root.idleMarkerPath
+    blockLoading: true
+    watchChanges: true
+    printErrors: false
+    onLoaded: {
+      const n = Number(String(text() || "").trim())
+      if (isFinite(n) && n > 0) {
+        root.savedIdleScreensaver = Math.min(86400, Math.max(1, Math.round(n)))
+        if (!root.hasExplicitTimeout) root.timeoutSeconds = root.savedIdleScreensaver
+      }
+    }
+    onFileChanged: reload()
   }
 
   Process {
-    id: screensaverOffRelease
-    command: [
-      "bash", "-c",
-      "state_dir=\"$1\"; " +
-      "toggle=\"$state_dir/toggles/screensaver-off\"; " +
-      "marker=\"$state_dir/math-menagerie-owned-screensaver-off\"; " +
-      "if [[ -f \"$marker\" ]]; then rm -f \"$toggle\" \"$marker\"; fi",
-      "_", root.stateDir
-    ]
+    id: idleClaimProcess
+    command: ["python3", root.integrateScript, "claim-idle", "--config", root.shellConfigPath, "--state-dir", root.stateDir]
+    onExited: {
+      idleMarkerFile.reload()
+      root.refreshScreensaverOff()
+    }
+  }
+
+  Process {
+    id: idleReleaseProcess
+    command: ["python3", root.integrateScript, "release-idle", "--config", root.shellConfigPath, "--state-dir", root.stateDir]
+  }
+
+  Process {
+    id: menuClaimProcess
+    command: ["python3", root.integrateScript, "claim-menu", "--menu", root.menuExtPath, "--state-dir", root.stateDir]
+  }
+
+  Process {
+    id: menuReleaseProcess
+    command: ["python3", root.integrateScript, "release-menu", "--menu", root.menuExtPath, "--state-dir", root.stateDir]
   }
 
   Process {
@@ -354,7 +400,7 @@ Item {
   IdleMonitor {
     id: idleMonitor
     timeout: root.timeoutSeconds
-    enabled: root.binaryReady && !root.stayAwake && !root.sessionLocked && root.timeoutSeconds > 0
+    enabled: root.binaryReady && !root.stayAwake && !root.screensaverOff && !root.sessionLocked && root.timeoutSeconds > 0
     respectInhibitors: true
     onIsIdleChanged: {
       if (isIdle) root.show()
@@ -391,6 +437,29 @@ Item {
     watchChanges: true
     printErrors: false
     onFileChanged: root.refreshStayAwake()
+  }
+
+  Process {
+    id: screensaverOffProbe
+    command: [
+      "bash", "-c",
+      "dir=\"$1\"; mkdir -p \"$dir\"; if [[ -f \"$dir/screensaver-off\" ]]; then echo yes; else echo no; fi",
+      "_", root.togglesDir
+    ]
+    stdout: SplitParser {
+      onRead: function(line) {
+        root.screensaverOff = String(line).trim() === "yes"
+      }
+    }
+    onExited: togglesWatcher.reload()
+  }
+
+  FileView {
+    id: togglesWatcher
+    path: root.togglesDir
+    watchChanges: true
+    printErrors: false
+    onFileChanged: root.refreshScreensaverOff()
   }
 
   FileView {
@@ -451,13 +520,15 @@ Item {
         binaryReady: root.binaryReady,
         active: root.active,
         stayAwake: root.stayAwake,
+        screensaverOff: root.screensaverOff,
         sessionLocked: root.sessionLocked,
         timeoutSeconds: root.timeoutSeconds,
         cycleSeconds: root.cycleSeconds,
         fps: root.fps,
         hidpi: root.hidpi,
         autoDownload: root.autoDownload,
-        claimScreensaverOff: root.claimScreensaverOff,
+        claimIdleScreensaver: root.claimIdleScreensaver,
+        claimMenuButton: root.claimMenuButton,
         creature: root.currentCreature,
         total: root.creatureNames.length
       })

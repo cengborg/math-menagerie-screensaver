@@ -88,7 +88,7 @@ dependencies = [
 
 [[package]]
 name = "creatures-screensaver"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "calloop",
  "calloop-wayland-source",

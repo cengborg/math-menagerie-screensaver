@@ -395,8 +395,8 @@ X &= q\sin c + 200,\quad Y = q\cos c + 200
 - **Native Rust Wayland overlay** (`smithay-client-toolkit` + `wl_shm`): runs completely out-of-process so it puts **zero rendering load** on `omarchy-shell`'s main thread.
 - **Fresh Fisher-Yates shuffle** on every launch.
 - **Adapts to your display:** supports multi-monitor (with independent per-output rendering buffers), HiDPI buffer scaling, automatic bounds fitting on narrow/portrait monitors (keeping creatures upright when `height > width`), dynamic bloom grid scaling (`720p`–`4K+`), and resolution-scaled splat radii.
-- **Zero-config install & clean removal:** automatically detects your architecture (`x86_64` for Intel/AMD, `aarch64` for Apple Silicon/Snapdragon/ARM), downloads the checksum-verified GitHub Actions release binary (no Rust required), toggles Omarchy's built-in `screensaver-off` flag while enabled, and automatically turns Omarchy's built-in screensaver back on when disabled or removed (only if this plugin turned it off).
-- **Respects Omarchy idle state:** honors `stay-awake`, `org.freedesktop.ScreenSaver` app inhibitors, and closes automatically when the session locks.
+- **Zero-config install & clean removal:** automatically detects your architecture (`x86_64` for Intel/AMD, `aarch64` for Apple Silicon/Snapdragon/ARM), downloads the checksum-verified GitHub Actions release binary (no Rust required), suppresses the built-in `ttfx` idle launch via `idle.screensaver: 0` (leaving Omarchy's `screensaver-off` toggle working natively for this plugin), overrides the Omarchy Menu → System → Screensaver button when not already customized, and restores your previous settings on disable or removal.
+- **Respects Omarchy idle state:** honors `omarchy toggle screensaver` (`screensaver-off`), `stay-awake`, `org.freedesktop.ScreenSaver` app inhibitors, and closes automatically when the session locks.
 
 ## Installation
 
@@ -410,7 +410,10 @@ omarchy plugin add https://github.com/cengborg/math-menagerie-screensaver --enab
 
 On first run, the plugin will automatically:
 1. Detect your CPU architecture (`x86_64` or `aarch64`), download the matching prebuilt binary built by GitHub Actions from the pinned release tag, and verify it against the pinned SHA-256 digest in `fetch-binary.sh` with HTTPS-only, timeout, and size limits (no Rust install needed).
-2. Enable Omarchy's `screensaver-off` toggle so the built-in `ttfx` screensaver doesn't launch underneath your creatures (your `shell.json` is left untouched).
+2. Save your previous `idle.screensaver` value in `~/.local/state/omarchy/math-menagerie-owned-idle-screensaver` and set `idle.screensaver: 0` in `~/.config/omarchy/shell.json` so Omarchy's built-in `ttfx` idle launch never fires, while **leaving `screensaver-off` free** so `omarchy toggle screensaver` and the Trigger → Screensaver On/Off menu toggle control this plugin natively. (Upgrading from `v1.0.5` or earlier also releases the legacy owned `screensaver-off` toggle automatically.)
+3. Add a `system.screensaver` override in `~/.config/omarchy/extensions/omarchy-menu.jsonc` (only if you don't already have one) so the Omarchy Menu → System → Screensaver button launches your creatures.
+
+> **External dependencies:** `python3` (used by `integrate.py` with stdlib only; already shipped with Omarchy for `omarchy.idle`).
 
 ### Building from source (optional / other architectures)
 
@@ -451,15 +454,17 @@ You can customize the plugin by adding optional fields to its entry in `~/.confi
   "fps": 20,
   "hidpi": false,
   "autoDownload": true,
-  "claimScreensaverOff": true
+  "claimIdleScreensaver": true,
+  "claimMenuButton": true
 }
 ```
 
-- Set `timeoutSeconds: 0` to disable idle launching (IPC-only).
+- Set `timeoutSeconds: 0` to disable idle launching (IPC-only). When omitted, it inherits your previous `idle.screensaver` value (or `150`).
 - Set `cycleSeconds: 0` to disable automatic creature cycling.
 - Set `hidpi: true` to allow native buffer scaling above `1920×1080` on 4K/HiDPI displays (uses more CPU and memory).
 - Set `autoDownload: false` to disable automatic binary downloads (build with `build.sh` instead).
-- Set `claimScreensaverOff: false` to manage Omarchy's `screensaver-off` toggle yourself (also releases the toggle if this plugin previously created it).
+- Set `claimIdleScreensaver: false` to manage `idle.screensaver` in `shell.json` yourself (also restores your saved value if this plugin changed it; `claimScreensaverOff: false` is kept as a legacy alias).
+- Set `claimMenuButton: false` to manage `system.screensaver` in `~/.config/omarchy/extensions/omarchy-menu.jsonc` yourself (also removes the plugin's override if it added it).
 
 ### Updating
 
@@ -482,7 +487,7 @@ Prebuilt binaries are stamped with their release tag (`bin/.release-tag`), so up
 omarchy plugin remove io.github.cengborg.math-menagerie-screensaver
 ```
 
-If this plugin enabled `screensaver-off`, disabling or removing it automatically restores Omarchy's default screensaver.
+When disabled or removed, the plugin automatically restores your previous `idle.screensaver` value and removes its `system.screensaver` menu override (only if the plugin added them).
 
 ## License
 
