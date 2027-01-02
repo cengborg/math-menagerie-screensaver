@@ -2,6 +2,8 @@
 
 A native **Rust + Wayland layer-shell** screensaver plugin for **Omarchy** that cycles in a randomized order through **16 mathematical creatures** — animated via parametric equations and numerical integration of differential equations, and rendered with a crisp white CRT-phosphor glow over a subtly theme-tinted obsidian vignette backdrop and swirling particle-scatter transitions.
 
+[Omarchy plugin marketplace page](https://plugins.omarchy.org/plugin.html?id=io.github.cengborg.math-menagerie-screensaver)
+
 ## Credits
 
 The mathematical creature equations are taken directly from the generative art sketches of **[Yuruyurau](https://x.com/yuruyurau)**:
