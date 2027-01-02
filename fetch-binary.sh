@@ -9,7 +9,7 @@ STAMP="$BIN_DIR/.release-tag"
 # Pin both the release tag and expected SHA-256 digests independently of the
 # download host. When cutting a new release: (1) tag & push so Actions builds
 # and publishes SHA256SUMS, then (2) update RELEASE_TAG and EXPECTED_SHA256 here.
-RELEASE_TAG="v1.0.2"
+RELEASE_TAG="v1.0.3"
 MAX_BYTES=$((10 * 1024 * 1024)) # 10 MiB hard cap (release binaries are < 1 MiB)
 CONNECT_TIMEOUT=15
 MAX_TIME=60
@@ -24,11 +24,11 @@ fi
 case "$(uname -m)" in
   x86_64)
     ASSET="creatures-screensaver-x86_64-linux"
-    EXPECTED_SHA256="a2d62f81bb92621055720b64b84fbedd8879a9df35e8cb4956021c2c6482b210"
+    EXPECTED_SHA256="58cdab3967124701273f6a1fca24997e025f8889537e5d40d459dfe38153c557"
     ;;
   aarch64 | arm64)
     ASSET="creatures-screensaver-aarch64-linux"
-    EXPECTED_SHA256="c725a2c016f279db777bba02d9804d275e9842a7d8ee6661f7fbb540a7461d3f"
+    EXPECTED_SHA256="5c87144e57672ed771de95b5a65eb0cc12794819d6f4a29387601c75c49902a6"
     ;;
   *)
     echo "No prebuilt binary for architecture '$(uname -m)'. Run $DIR/build.sh to compile from source." >&2
