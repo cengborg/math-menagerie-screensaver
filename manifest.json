@@ -2,9 +2,11 @@
   "schemaVersion": 1,
   "id": "io.github.cengborg.math-menagerie-screensaver",
   "name": "Math menagerie screen saver",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "cengborg",
   "license": "MIT",
+  "homepage": "https://github.com/cengborg/math-menagerie-screensaver",
+  "repository": "https://github.com/cengborg/math-menagerie-screensaver",
   "description": "A native Rust Wayland layer-shell screensaver cycling randomly through 16 glowing CRT-phosphor mathematical creatures",
   "kinds": [
     "service"

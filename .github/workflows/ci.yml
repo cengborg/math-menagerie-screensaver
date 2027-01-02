@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Validate shell scripts and manifest
+        run: |
+          bash -n fetch-binary.sh build.sh
+          test -z "$(find . -name .git -prune -o -type l -print -quit)"
+          jq -e '.schemaVersion == 1 and .id != "" and .version != "" and (.entryPoints.service | type == "string")' manifest.json >/dev/null
+          test -f "$(jq -r '.entryPoints.service' manifest.json)"
+          manifest_ver="$(jq -r '.version' manifest.json)"
+          cargo_ver="$(sed -n 's/^version = "\([^"]*\)"/\1/p' rust/Cargo.toml | head -n 1)"
+          if [[ "$manifest_ver" != "$cargo_ver" ]]; then
+            echo "Version mismatch: manifest.json=$manifest_ver rust/Cargo.toml=$cargo_ver" >&2
+            exit 1
+          fi
+
+      - name: Check creature list matches between Service.qml and Rust
+        run: |
+          qml_list="$(sed -n '/readonly property var creatureNames:/,/\]/p' Service.qml | grep -oE '"[^"]+"' | sed 's/"//g')"
+          rs_list="$(sed -n 's/.*CreatureMeta { name: "\([^"]*\)".*/\1/p' rust/src/creatures.rs)"
+          diff -u <(printf '%s\n' "$qml_list") <(printf '%s\n' "$rs_list")
+
+      - name: Install system build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Run Rust tests
+        working-directory: rust
+        run: cargo test --locked

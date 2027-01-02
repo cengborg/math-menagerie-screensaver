@@ -14,14 +14,27 @@ Item {
 
   readonly property string pluginId: "io.github.cengborg.math-menagerie-screensaver"
   readonly property string home: Quickshell.env("HOME")
-  readonly property string stateDir: home + "/.local/state/omarchy"
+  readonly property string xdgConfigHome: String(Quickshell.env("XDG_CONFIG_HOME") || "").replace(/\/$/, "")
+  readonly property string xdgStateHome: String(Quickshell.env("XDG_STATE_HOME") || "").replace(/\/$/, "")
+  readonly property string xdgRuntimeDir: String(Quickshell.env("XDG_RUNTIME_DIR") || "").replace(/\/$/, "")
+  readonly property string configDir: (xdgConfigHome.startsWith("/") ? xdgConfigHome : home + "/.config") + "/omarchy"
+  readonly property string stateDir: (xdgStateHome.startsWith("/") ? xdgStateHome : home + "/.local/state") + "/omarchy"
+  readonly property string shellConfigPath: configDir + "/shell.json"
   readonly property string stayAwakeDir: stateDir + "/indicators"
-  readonly property string pluginDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "").replace(/\/$/, "")
+  readonly property string pluginDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "").replace(/\/$/, ""))
   readonly property string binaryPath: pluginDir + "/bin/creatures-screensaver"
   readonly property string fetchScript: pluginDir + "/fetch-binary.sh"
-  readonly property string statusPath: "/tmp/creatures-screensaver-" + Quickshell.env("USER") + ".status"
-  readonly property int timeoutSeconds: 150
-  readonly property int cycleSeconds: 28
+  readonly property string statusDir: xdgRuntimeDir.startsWith("/") ? xdgRuntimeDir : stateDir
+  readonly property string statusPath: statusDir + "/creatures-screensaver.status"
+  readonly property int binaryFetchTimeoutMs: 75000
+
+  // Optional user overrides read from this plugin's entry in shell.json.
+  property int timeoutSeconds: 150
+  property int cycleSeconds: 28
+  property int fps: 20
+  property bool hidpi: false
+  property bool autoDownload: true
+  property bool claimScreensaverOff: true
 
   readonly property var creatureNames: [
     "Sea Feather",
@@ -44,6 +57,8 @@ Item {
 
   property bool stayAwake: false
   property bool binaryReady: false
+  property bool binaryFetchTimedOut: false
+  property bool completed: false
   property string currentCreature: "Sea Feather"
   property string pendingCreature: ""
   property bool launchGraceActive: false
@@ -51,35 +66,96 @@ Item {
   readonly property bool sessionLocked: !!(shell && shell.sessionLocked)
   readonly property bool active: runner.running
 
-  function show(creatureName) {
-    if (sessionLocked) return
-    if (!binaryReady) {
-      pendingCreature = creatureName !== undefined ? String(creatureName).trim() : ""
-      ensureBinary()
+  function clampInt(value, fallback, minVal, maxVal) {
+    const n = Number(value)
+    if (!isFinite(n)) return fallback
+    return Math.min(maxVal, Math.max(minVal, Math.round(n)))
+  }
+
+  function applyShellConfig(rawText) {
+    const prevClaimOff = root.claimScreensaverOff
+    let nextTimeout = 150
+    let nextCycle = 28
+    let nextFps = 20
+    let nextHidpi = false
+    let nextAutoDownload = true
+    let nextClaimOff = true
+
+    try {
+      const cfg = JSON.parse(String(rawText || "{}"))
+      const plugins = cfg && Array.isArray(cfg.plugins) ? cfg.plugins : []
+      for (let i = 0; i < plugins.length; i++) {
+        const entry = plugins[i]
+        if (!entry || entry.id !== root.pluginId) continue
+        if (entry.timeoutSeconds !== undefined) nextTimeout = clampInt(entry.timeoutSeconds, nextTimeout, 0, 86400)
+        if (entry.cycleSeconds !== undefined) nextCycle = clampInt(entry.cycleSeconds, nextCycle, 0, 86400)
+        if (entry.fps !== undefined) nextFps = clampInt(entry.fps, nextFps, 1, 120)
+        if (typeof entry.hidpi === "boolean") nextHidpi = entry.hidpi
+        if (typeof entry.autoDownload === "boolean") nextAutoDownload = entry.autoDownload
+        if (typeof entry.claimScreensaverOff === "boolean") nextClaimOff = entry.claimScreensaverOff
+        break
+      }
+    } catch (e) {
+      // Keep the last valid configuration on transient/invalid shell.json edits.
       return
     }
-    var target = creatureName !== undefined && String(creatureName).trim() !== ""
-      ? String(creatureName).trim()
-      : ""
+
+    root.timeoutSeconds = nextTimeout
+    root.cycleSeconds = nextCycle
+    root.fps = nextFps
+    root.hidpi = nextHidpi
+    root.autoDownload = nextAutoDownload
+    root.claimScreensaverOff = nextClaimOff
+
+    if (root.completed && prevClaimOff !== nextClaimOff) {
+      if (nextClaimOff) root.claimStockScreensaverOff()
+      else root.releaseOwnedScreensaverOff()
+    }
+  }
+
+  function show(creatureName) {
+    if (sessionLocked) return false
+    const rawTarget = creatureName !== undefined ? String(creatureName).trim() : ""
+    let canonical = ""
+    if (rawTarget !== "") {
+      canonical = findCreature(rawTarget)
+      if (canonical === "") {
+        console.log("math-menagerie-screensaver: unknown creature '" + rawTarget + "'")
+        return false
+      }
+    }
+
+    if (!binaryReady) {
+      pendingCreature = canonical
+      ensureBinary()
+      return true
+    }
 
     if (runner.running) {
-      if (target !== "") {
-        pendingCreature = target
+      if (canonical !== "") {
+        pendingCreature = canonical
         runner.signal(15) // SIGTERM; restarted with new creature on exit
       }
-      return
+      return true
     }
 
-    var cmd = [binaryPath, "--cycle", String(cycleSeconds), "--status-file", statusPath]
-    if (target !== "") {
+    const cmd = [
+      binaryPath,
+      "--cycle", String(cycleSeconds),
+      "--fps", String(fps),
+      "--status-file", statusPath
+    ]
+    if (hidpi) cmd.push("--hidpi")
+    if (canonical !== "") {
       cmd.push("--creature")
-      cmd.push(target)
-      currentCreature = target
+      cmd.push(canonical)
+      currentCreature = canonical
     }
     runner.command = cmd
     runner.running = true
     launchGraceActive = true
     launchGraceTimer.restart()
+    return true
   }
 
   function hide() {
@@ -98,8 +174,8 @@ Item {
   }
 
   function findCreature(name) {
-    var wanted = String(name || "").toLowerCase().trim()
-    for (var i = 0; i < creatureNames.length; i++) {
+    const wanted = String(name || "").toLowerCase().trim()
+    for (let i = 0; i < creatureNames.length; i++) {
       if (creatureNames[i].toLowerCase() === wanted) return creatureNames[i]
     }
     return ""
@@ -109,29 +185,45 @@ Item {
     if (!stayAwakeProbe.running) stayAwakeProbe.running = true
   }
 
+  function startBinaryFetch() {
+    if (!root.autoDownload || binaryFetch.running) return
+    root.binaryFetchTimedOut = false
+    binaryFetch.running = true
+    binaryFetchTimeout.restart()
+  }
+
   function ensureBinary() {
-    if (!binaryCheck.running && !binaryFetch.running) binaryCheck.running = true
+    if (binaryCheck.running) return
+    // Always check local binary first so an existing executable works immediately
+    // even when offline with a stale/missing release-tag stamp.
+    binaryCheck.running = true
   }
 
   function claimStockScreensaverOff() {
+    if (!root.claimScreensaverOff) return
     if (!screensaverOffClaim.running) screensaverOffClaim.running = true
+  }
+
+  function releaseOwnedScreensaverOff() {
+    if (!screensaverOffRelease.running) screensaverOffRelease.running = true
   }
 
   function maybeRestoreStockScreensaver() {
     // Only restore screensaver-off when the plugin is actually disabled/removed
-    // (still listed in shell.json during shell restart or logout), and only if
+    // (still enabled in shell.json during shell restart or logout), and only if
     // this plugin itself turned screensaver-off on.
     Quickshell.execDetached([
       "bash", "-c",
       "sleep 0.5; " +
-      "marker=\"$HOME/.local/state/omarchy/math-menagerie-owned-screensaver-off\"; " +
-      "toggle=\"$HOME/.local/state/omarchy/toggles/screensaver-off\"; " +
-      "cfg=\"$HOME/.config/omarchy/shell.json\"; " +
-      "if [[ -f \"$marker\" ]]; then " +
-      "  if ! jq -e --arg id '" + root.pluginId + "' '(.plugins // []) | any(.id == $id and (.enabled // true))' \"$cfg\" >/dev/null 2>&1; then " +
-      "    rm -f \"$toggle\" \"$marker\"; " +
-      "  fi; " +
-      "fi"
+      "id=\"$1\"; state_dir=\"$2\"; cfg=\"$3\"; " +
+      "marker=\"$state_dir/math-menagerie-owned-screensaver-off\"; " +
+      "toggle=\"$state_dir/toggles/screensaver-off\"; " +
+      "if [[ -f \"$marker\" && -f \"$cfg\" ]] && command -v jq >/dev/null 2>&1; then " +
+      "  status=0; " +
+      "  jq -e --arg id \"$id\" '((.disabledPlugins // []) | index($id)) == null and ((.plugins // []) | any(.id == $id and (.enabled != false)))' \"$cfg\" >/dev/null 2>&1 || status=$?; " +
+      "  if [[ \"$status\" -eq 1 ]]; then rm -f \"$toggle\" \"$marker\"; fi; " +
+      "fi",
+      "_", root.pluginId, root.stateDir, root.shellConfigPath
     ])
   }
 
@@ -140,6 +232,7 @@ Item {
   }
 
   Component.onCompleted: {
+    root.completed = true
     refreshStayAwake()
     ensureBinary()
     claimStockScreensaverOff()
@@ -147,24 +240,39 @@ Item {
 
   Component.onDestruction: {
     pendingCreature = ""
+    binaryFetchTimeout.stop()
+    if (binaryFetch.running) binaryFetch.signal(15)
     if (runner.running) runner.signal(15)
     maybeRestoreStockScreensaver()
   }
 
+  FileView {
+    id: shellConfigFile
+    path: root.shellConfigPath
+    blockLoading: true
+    watchChanges: true
+    printErrors: false
+    onLoaded: root.applyShellConfig(text())
+    onFileChanged: reload()
+  }
+
   Process {
     id: binaryCheck
-    command: ["test", "-x", root.binaryPath]
+    command: ["bash", "-c", "[[ -f \"$1\" && -x \"$1\" ]]", "_", root.binaryPath]
     onExited: function(exitCode) {
       if (exitCode === 0) {
         root.binaryReady = true
         if (root.pendingCreature !== "") {
-          var next = root.pendingCreature
+          const next = root.pendingCreature
           root.pendingCreature = ""
           Qt.callLater(function() { root.show(next) })
         }
+        // Still run fetch-binary.sh in the background to refresh stale release stamps
+        // (exits immediately when stamp matches or is "local").
+        root.startBinaryFetch()
       } else {
         root.binaryReady = false
-        binaryFetch.running = true
+        root.startBinaryFetch()
       }
     }
   }
@@ -173,16 +281,31 @@ Item {
     id: binaryFetch
     command: ["bash", root.fetchScript]
     onExited: function(exitCode) {
-      if (exitCode === 0) {
+      binaryFetchTimeout.stop()
+      const timedOut = root.binaryFetchTimedOut
+      root.binaryFetchTimedOut = false
+      if (exitCode === 0 && !timedOut) {
         root.binaryReady = true
         if (root.pendingCreature !== "") {
-          var next = root.pendingCreature
+          const next = root.pendingCreature
           root.pendingCreature = ""
           Qt.callLater(function() { root.show(next) })
         }
       } else {
-        console.log("math-menagerie-screensaver: binary fetch failed (exit " + exitCode + "); run " + root.pluginDir + "/build.sh")
+        if (!root.binaryReady) root.pendingCreature = ""
+        console.log("math-menagerie-screensaver: binary fetch failed (" + (timedOut ? "timed out" : "exit " + exitCode) + ")")
       }
+    }
+  }
+
+  Timer {
+    id: binaryFetchTimeout
+    interval: root.binaryFetchTimeoutMs
+    repeat: false
+    onTriggered: {
+      if (!binaryFetch.running) return
+      root.binaryFetchTimedOut = true
+      binaryFetch.signal(15)
     }
   }
 
@@ -190,20 +313,34 @@ Item {
     id: screensaverOffClaim
     command: [
       "bash", "-c",
-      "mkdir -p \"$HOME/.local/state/omarchy/toggles\"; " +
-      "toggle=\"$HOME/.local/state/omarchy/toggles/screensaver-off\"; " +
-      "marker=\"$HOME/.local/state/omarchy/math-menagerie-owned-screensaver-off\"; " +
-      "if [[ ! -f \"$toggle\" ]]; then touch \"$toggle\" \"$marker\"; fi"
+      "state_dir=\"$1\"; " +
+      "mkdir -p \"$state_dir/toggles\"; " +
+      "toggle=\"$state_dir/toggles/screensaver-off\"; " +
+      "marker=\"$state_dir/math-menagerie-owned-screensaver-off\"; " +
+      "if [[ ! -f \"$toggle\" ]]; then touch \"$toggle\" \"$marker\"; fi",
+      "_", root.stateDir
+    ]
+  }
+
+  Process {
+    id: screensaverOffRelease
+    command: [
+      "bash", "-c",
+      "state_dir=\"$1\"; " +
+      "toggle=\"$state_dir/toggles/screensaver-off\"; " +
+      "marker=\"$state_dir/math-menagerie-owned-screensaver-off\"; " +
+      "if [[ -f \"$marker\" ]]; then rm -f \"$toggle\" \"$marker\"; fi",
+      "_", root.stateDir
     ]
   }
 
   Process {
     id: runner
     onExited: function() {
-      launchGraceActive = false
+      root.launchGraceActive = false
       launchGraceTimer.stop()
       if (root.pendingCreature !== "") {
-        var next = root.pendingCreature
+        const next = root.pendingCreature
         root.pendingCreature = ""
         Qt.callLater(function() { root.show(next) })
       }
@@ -230,7 +367,11 @@ Item {
 
   Process {
     id: stayAwakeProbe
-    command: ["bash", "-c", "if [[ -f \"$HOME/.local/state/omarchy/indicators/stay-awake\" ]]; then echo yes; else echo no; fi"]
+    command: [
+      "bash", "-c",
+      "dir=\"$1\"; mkdir -p \"$dir\"; if [[ -f \"$dir/stay-awake\" ]]; then echo yes; else echo no; fi",
+      "_", root.stayAwakeDir
+    ]
     stdout: SplitParser {
       onRead: function(line) {
         root.stayAwake = String(line).trim() === "yes"
@@ -254,8 +395,8 @@ Item {
     watchChanges: true
     printErrors: false
     onLoaded: {
-      var line = String(text() || "").trim()
-      if (line !== "") root.currentCreature = line
+      const canonical = root.findCreature(String(text() || "").trim())
+      if (canonical !== "") root.currentCreature = canonical
     }
     onFileChanged: reload()
   }
@@ -294,7 +435,7 @@ Item {
     }
 
     function set(name: string): string {
-      var canonical = root.findCreature(name)
+      const canonical = root.findCreature(name)
       if (canonical === "") return "unknown creature: " + name
       root.show(canonical)
       return canonical
@@ -309,6 +450,10 @@ Item {
         sessionLocked: root.sessionLocked,
         timeoutSeconds: root.timeoutSeconds,
         cycleSeconds: root.cycleSeconds,
+        fps: root.fps,
+        hidpi: root.hidpi,
+        autoDownload: root.autoDownload,
+        claimScreensaverOff: root.claimScreensaverOff,
         creature: root.currentCreature,
         total: root.creatureNames.length
       })

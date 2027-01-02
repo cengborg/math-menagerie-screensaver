@@ -1,7 +1,10 @@
 [package]
 name = "creatures-screensaver"
-version = "0.1.0"
+version = "1.0.3"
 edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/cengborg/math-menagerie-screensaver"
 
 [dependencies]
 smithay-client-toolkit = { version = "0.19", default-features = false, features = ["calloop", "xkbcommon"] }
