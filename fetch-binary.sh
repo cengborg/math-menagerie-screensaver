@@ -9,7 +9,7 @@ STAMP="$BIN_DIR/.release-tag"
 # Pin both the release tag and expected SHA-256 digests independently of the
 # download host. When cutting a new release: (1) tag & push so Actions builds
 # and publishes SHA256SUMS, then (2) update RELEASE_TAG and EXPECTED_SHA256 here.
-RELEASE_TAG="v1.0.4"
+RELEASE_TAG="v1.0.5"
 MAX_BYTES=$((10 * 1024 * 1024)) # 10 MiB hard cap (release binaries are < 1 MiB)
 CONNECT_TIMEOUT=15
 MAX_TIME=60
@@ -47,11 +47,11 @@ resolve_release_asset() {
   case "$(uname -m)" in
     x86_64)
       ASSET="creatures-screensaver-x86_64-linux"
-      EXPECTED_SHA256="b3aa49f095e929b402b1c0dccd9ae0721192d54fc4aca60de2b8bc38373e3b2e"
+      EXPECTED_SHA256="ebb3c2a614aa014df21b50ace99802f9966bbeee640ce14b607a74f1000e85ae"
       ;;
     aarch64 | arm64)
       ASSET="creatures-screensaver-aarch64-linux"
-      EXPECTED_SHA256="b5addf48c8314ee2b7581b60503b63d731dceaa12cf4512ce181fe30277b6ae4"
+      EXPECTED_SHA256="3ab1c4474946b446d8b4f448f2d9a8c63a9c19d90b22b1aafb3b4c44985b3e34"
       ;;
     *)
       return 1
